@@ -2497,14 +2497,24 @@
                     x.fillStyle = "#00d4ff"; F("700", 34); x.fillText(mTxt(df) + (df >= 0 ? " acima" : " abaixo"), 1010, yy + 52);
                     yy += 66;
                 });
-                // gráfico: 60 dias × mesmo período do ano anterior
-                const N = 60, gx = 90, gw = W - 180, gy = 1290, gh = 240, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia);
-                const atu = [], ant = [];
+                // projeção simples: mantém a variação média dos últimos 7 dias pelos próximos 7 dias
+                if (dif7 !== null) {
+                    const dtp = new Date((dnum(ultimo.ano, ultimo.mes, ultimo.dia) + 7) * 864e5);
+                    x.fillStyle = "rgba(255,183,77,0.10)"; x.fillRect(50, 1198, W - 100, 82);
+                    x.fillStyle = "#ffb74d"; x.fillRect(50, 1198, 8, 82);
+                    x.textAlign = "center"; F("700", 31);
+                    x.fillText("Projeção: ~" + fmtM((ultimo.cota + dif7) * 100) + " em " + dd2(dtp.getUTCDate()) + "/" + dd2(dtp.getUTCMonth() + 1), W / 2, 1238);
+                    x.fillStyle = "#b0bec5"; ajusta(x, "se mantiver o ritmo dos últimos 7 dias · estimativa simples, não é previsão oficial", 940, 22, "400");
+                    x.fillText("se mantiver o ritmo dos últimos 7 dias · estimativa simples, não é previsão oficial", W / 2, 1267);
+                }
+                // gráfico: 60 dias × mesmo período dos 2 anos anteriores
+                const N = 60, gx = 90, gw = W - 180, gy = 1352, gh = 205, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia);
+                const atu = [], ant = [], ant2 = [];
                 for (let k = N - 1; k >= 0; k--) {
                     const dt = new Date((base - k) * 864e5), a = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
-                    atu.push(valorEm(a, m, d)); ant.push(valorEm(a - 1, m, d));
+                    atu.push(valorEm(a, m, d)); ant.push(valorEm(a - 1, m, d)); ant2.push(valorEm(a - 2, m, d));
                 }
-                const todos = atu.concat(ant).filter(function (v) { return v !== null; });
+                const todos = atu.concat(ant, ant2).filter(function (v) { return v !== null; });
                 if (todos.length) {
                     const mn = Math.min.apply(null, todos), mx = Math.max.apply(null, todos), r = (mx - mn) || 1;
                     const px = function (i) { return gx + i * gw / (N - 1); }, py = function (v) { return gy + gh - (v - mn) * gh / r; };
@@ -2515,11 +2525,14 @@
                         arr.forEach(function (v, i) { if (v === null) { ini = true; return; } if (ini) { x.moveTo(px(i), py(v)); ini = false; } else x.lineTo(px(i), py(v)); });
                         x.stroke(); x.setLineDash([]);
                     };
-                    if (ant.some(function (v) { return v !== null; })) linha(ant, "#78909c", 4, [14, 10]);
+                    if (ant2.some(function (v) { return v !== null; })) linha(ant2, "#66b2ff", 4, [3, 9]);
+                    if (ant.some(function (v) { return v !== null; })) linha(ant, "#ff9800", 4, [14, 10]);
                     linha(atu, "#00d4ff", 6, []);
                     x.fillStyle = "#90a4ae"; F("400", 22); x.textAlign = "left"; x.fillText(fmtM(mx * 100), 54, gy + 8); x.textAlign = "left"; x.fillText(fmtM(mn * 100), 54, gy + gh + 4);
-                    x.textAlign = "right"; x.fillStyle = "#00d4ff"; F("700", 24); x.fillText("— " + ultimo.ano, W - 54, gy - 24);
-                    if (ant.some(function (v) { return v !== null; })) { x.fillStyle = "#90a4ae"; x.fillText("- - " + (ultimo.ano - 1), W - 54 - 130, gy - 24); }
+                    let lx = W - 54; x.textAlign = "right"; F("700", 24);
+                    [[ultimo.ano, "#00d4ff", "—"], [ultimo.ano - 1, "#ff9800", "- -"], [ultimo.ano - 2, "#66b2ff", "···"]].forEach(function (it) {
+                        const t = it[2] + " " + it[0]; x.fillStyle = it[1]; x.fillText(t, lx, gy - 24); lx -= x.measureText(t).width + 26;
+                    });
                     x.fillStyle = "#90a4ae"; F("400", 22); x.textAlign = "left";
                     const d0 = new Date((base - (N - 1)) * 864e5); x.fillText(dd2(d0.getUTCDate()) + "/" + dd2(d0.getUTCMonth() + 1), gx, gy + gh + 36);
                     x.textAlign = "right"; x.fillText(dd2(ultimo.dia) + "/" + dd2(ultimo.mes), gx + gw, gy + gh + 36);
@@ -2527,9 +2540,9 @@
                 // extremos da série
                 x.textAlign = "center"; x.fillStyle = "#b0bec5"; F("400", 25);
                 const txtExt = "Menor da série: " + fmtM(minHist.cota * 100) + " (" + dd2(minHist.mes) + "/" + minHist.ano + ") · Maior: " + fmtM(picoHist.cota * 100) + " (" + dd2(picoHist.mes) + "/" + picoHist.ano + ")";
-                ajusta(x, txtExt, 980, 25, "400"); x.fillText(txtExt, W / 2, 1618);
+                ajusta(x, txtExt, 980, 25, "400"); x.fillText(txtExt, W / 2, 1632);
                 x.fillStyle = "#78909c"; ajusta(x, "Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, 980, 22, "400");
-                x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, 1654);
+                x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, 1666);
                 return c;
             }
             const btn2 = document.getElementById("manaus-story-btn");
