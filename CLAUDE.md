@@ -125,7 +125,7 @@ Ver `docs/AUTOMACAO.md` para o guia completo de setup.
 
 ## 🌊 Aba "Rios agora" (SACE/SGB)
 
-- Fonte: `https://sace.sgb.gov.br/niveis/api/dados/amazonas_<pm>_cota.csv` (`data_hora_medicao;indice`, cota em cm, horário de Manaus, leitura a cada ~15 min). O endereço antigo `relatorio.php` dá 404.
+- Fonte: `https://sace.sgb.gov.br/niveis/api/dados/amazonas_<pm>_cota.csv` (`data_hora_medicao;indice`, cota em cm, leitura a cada ~15 min; o SACE grava em horário de BRASÍLIA e `sace.py` converte para Manaus, -1 h). O endereço antigo `relatorio.php` dá 404.
 - Estações (pm): Manaus 8, Cucuí 28, São Gabriel da Cachoeira = Curicuriari 23, Barcelos 14, Fonte Boa 16, Manacapuru 12, Itacoatiara 26, Porto Velho 33 (Tabatinga 15 só na aba Solimões).
 - `sace.py` só grava a série; nível, variação 24h e fase são calculados no navegador (`renderSace()`), sem hardcode.
 - A página só pode ler arquivos do próprio site (CSP `connect-src 'self'`): o navegador não busca o SACE direto.

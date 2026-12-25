@@ -3,8 +3,9 @@
 
 Lê o CSV público de cada estação em
   https://sace.sgb.gov.br/niveis/api/dados/amazonas_<pm>_cota.csv
-(formato: data_hora_medicao;indice  ->  "2026-12-25 10:45:00;1842.00", cota em cm,
-horário de Manaus) e grava src/sace.js com a série horária das últimas 72 h.
+(formato: data_hora_medicao;indice  ->  "2026-12-25 11:45:00;1842.00", cota em cm).
+O SACE grava em horário de BRASÍLIA (UTC-3); aqui convertemos para horário de MANAUS (UTC-4).
+Grava src/sace.js com a série horária das últimas 72 h.
 
 Nenhum KPI é calculado aqui: o navegador calcula nível, variação 24h e fase a partir
 da série (ver renderSace() em src/index.html).
@@ -22,6 +23,7 @@ HORAS = 72
 SALTO_MAX_CM = 100        # variação máxima plausível entre leituras consecutivas
 CM_MIN, CM_MAX = -200, 4000
 ATRASO_MAX_H = 72
+DESLOC_BRASILIA_MANAUS = datetime.timedelta(hours=1)   # Manaus está 1 h atrás de Brasília
 
 # chave: (nome exibido, rio, código pm do SACE)
 ESTACOES = OrderedDict([
@@ -49,6 +51,7 @@ def ler_csv(texto):
             continue
         try:
             ts = datetime.datetime.strptime(lin[0].strip(), "%Y-%m-%d %H:%M:%S")
+            ts = ts - DESLOC_BRASILIA_MANAUS
             cm = float(lin[1])
         except ValueError:
             continue
@@ -108,7 +111,7 @@ def main():
 
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
-        amostra = "data_hora_medicao;indice\n2026-12-24 10:45:00;1828.00\n2026-12-24 11:00:00;1830.00\n2026-12-25 10:45:00;1842.00\n"
+        amostra = "data_hora_medicao;indice\n2026-12-24 11:45:00;1828.00\n2026-12-24 12:00:00;1830.00\n2026-12-25 11:45:00;1842.00\n"
         p = ler_csv(amostra)
         assert len(p) == 3 and p[-1][1] == 1842.0, p
         s = serie_horaria(p)
