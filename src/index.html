@@ -1136,6 +1136,10 @@
                     </table>
                 </div>
                 <div id="rios-rodape" style="margin-top:12px;font-size:0.8em;color:var(--text-secondary);"></div>
+                <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <button type="button" id="rios-story-btn" style="background:var(--accent);color:#0a1929;border:0;border-radius:8px;padding:12px 18px;font-size:1em;font-weight:700;cursor:pointer;">📲 Salvar para Stories</button>
+                    <span id="rios-story-msg" style="font-size:0.85em;color:var(--text-secondary);" role="status"></span>
+                </div>
             </div>
         </div><!-- /aba-rios -->
 
@@ -2271,6 +2275,7 @@
 
         // ============= RIOS AGORA (SACE/SGB) =============
         // Tudo calculado aqui a partir de sace.estacoes[*].serie (cota em cm, horário de Manaus).
+        let saceLinhas = [], saceGerado = "";
         function renderSace() {
             const sec = document.getElementById("rios-secao");
             const corpo = document.getElementById("rios-corpo");
@@ -2289,6 +2294,7 @@
             }
             const ref = t(sace.gerado);
             let html = "", maisAtraso = 0;
+            const linhas = [];
             Object.keys(sace.estacoes).forEach(function (k) {
                 const e = sace.estacoes[k], s = e.serie || [];
                 if (!s.length) return;
@@ -2307,9 +2313,11 @@
                 if (atrasoH > maisAtraso) maisAtraso = atrasoH;
                 const aviso = atrasoH > 6 ? " <span title='Medição atrasada em relação à última atualização do painel' style='color:#ff9800'>⚠</span>" : "";
                 const nota = e.nota ? " <span style='opacity:0.6;font-size:0.8em'>(" + e.nota + ")</span>" : "";
+                linhas.push({ nome: e.nome, rio: e.rio, cm: u[1], difTxt: difTxt, fase: fase, cor: cor, quando: u[0] });
                 html += "<tr><td><strong>" + e.nome + "</strong>" + nota + "</td><td>" + e.rio + "</td><td>" + fmtM(u[1]) + "</td><td style='color:" + cor + "'>" + difTxt + "</td><td style='color:" + cor + "'>" + fase + "</td><td>" + spark(s) + "</td><td>" + fmtDH(u[0]) + aviso + "</td></tr>";
             });
             corpo.innerHTML = html;
+            saceLinhas = linhas; saceGerado = sace.gerado;
             const rod = document.getElementById("rios-rodape");
             if (rod) rod.textContent = "Fonte: SGB/SACE (sace.sgb.gov.br). Horário de Manaus. Painel atualizado em " + fmtDH(sace.gerado) + ". Fase pela variação em 24h (±" + LIMIAR_CM + " cm).";
         }
@@ -2324,6 +2332,81 @@
             sc.onerror = function () { sc.remove(); };
             document.head.appendChild(sc);
         }, 300000);
+
+
+        // ============= STORY (imagem vertical 1080x1920 para Instagram/WhatsApp) =============
+        // Usa só as linhas já calculadas em renderSace(); a logo é desenhada com a proporção original.
+        (function () {
+            const btn = document.getElementById("rios-story-btn"), msg = document.getElementById("rios-story-msg");
+            if (!btn) return;
+            const logo = new Image(); let logoOk = false;
+            logo.onload = function () { logoOk = true; }; logo.src = "furia-logo.png";
+            const fmtM = function (cm) { return (cm / 100).toFixed(2).replace(".", ",") + " m"; };
+            function ajusta(ctx, txt, max, px, peso) { // reduz a fonte até caber, sem esticar o texto
+                let f = px; ctx.font = peso + " " + f + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+                while (ctx.measureText(txt).width > max && f > 18) { f -= 1; ctx.font = peso + " " + f + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; }
+            }
+            function desenhar() {
+                const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+                const x = c.getContext("2d");
+                const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a1929"); g.addColorStop(0.5, "#0f2a47"); g.addColorStop(1, "#0a1929");
+                x.fillStyle = g; x.fillRect(0, 0, W, H);
+                x.textBaseline = "alphabetic";
+                // logo (proporção original, bordas suavizadas)
+                if (logoOk) {
+                    const lh = 520, lw = Math.round(logo.naturalWidth * lh / logo.naturalHeight);
+                    const o = document.createElement("canvas"); o.width = lw; o.height = lh; const ox = o.getContext("2d");
+                    ox.drawImage(logo, 0, 0, lw, lh);
+                    // suaviza as bordas (degradês nos 4 lados) sem usar filtros que o Safari não tem
+                    ox.globalCompositeOperation = "destination-out";
+                    const m = 34;
+                    [[0, 0, m, 0, 0, 0, m, lh], [lw, 0, lw - m, 0, lw - m, 0, m, lh], [0, 0, 0, m, 0, 0, lw, m], [0, lh, 0, lh - m, 0, lh - m, lw, m]].forEach(function (d) {
+                        const gr = ox.createLinearGradient(d[0], d[1], d[2], d[3]); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+                        ox.fillStyle = gr; ox.fillRect(d[4], d[5], d[6], d[7]);
+                    });
+                    x.drawImage(o, (W - lw) / 2, 150);
+                }
+                x.textAlign = "center";
+                x.fillStyle = "#ffffff"; ajusta(x, "NÍVEL DOS RIOS", 900, 64, "800"); x.fillText("NÍVEL DOS RIOS", W / 2, 745);
+                x.fillStyle = "#00d4ff"; ajusta(x, "Atualizado em " + saceGerado.slice(8, 10) + "/" + saceGerado.slice(5, 7) + " às " + saceGerado.slice(11, 16) + " (Manaus)", 900, 32, "600");
+                x.fillText("Atualizado em " + saceGerado.slice(8, 10) + "/" + saceGerado.slice(5, 7) + " às " + saceGerado.slice(11, 16) + " (Manaus)", W / 2, 795);
+                // linhas
+                const n = saceLinhas.length, top = 830, bottom = 1660, rh = Math.min(104, Math.floor((bottom - top) / Math.max(n, 1)));
+                saceLinhas.forEach(function (l, i) {
+                    const y = top + i * rh;
+                    x.fillStyle = i % 2 ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.07)"; x.fillRect(50, y, W - 100, rh - 6);
+                    x.fillStyle = l.cor; x.fillRect(50, y, 10, rh - 6);
+                    x.textAlign = "left"; x.fillStyle = "#ffffff"; ajusta(x, l.nome, 470, 38, "700"); x.fillText(l.nome, 84, y + 44);
+                    x.fillStyle = "#90a4ae"; ajusta(x, l.rio, 470, 25, "400"); x.fillText("Rio " + l.rio.replace(/^Rio\s+/i, ""), 84, y + 78);
+                    x.textAlign = "right"; x.fillStyle = "#ffffff"; ajusta(x, fmtM(l.cm), 230, 46, "800"); x.fillText(fmtM(l.cm), 790, y + 56);
+                    x.fillStyle = l.cor; ajusta(x, l.difTxt, 200, 34, "700"); x.fillText(l.difTxt, 1010 - 0, y + 44);
+                    ajusta(x, l.fase, 200, 26, "600"); x.fillText(l.fase, 1010, y + 78);
+                });
+                x.textAlign = "center"; x.fillStyle = "#90a4ae"; ajusta(x, "Variação nas últimas 24h · Fonte: SGB/SACE (dados automáticos, sem revisão)", 960, 26, "400");
+                x.fillText("Variação nas últimas 24h · Fonte: SGB/SACE (dados automáticos, sem revisão)", W / 2, 1700);
+                return c;
+            }
+            function baixar(blob, nome) {
+                const u = URL.createObjectURL(blob), a = document.createElement("a");
+                a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+            }
+            btn.addEventListener("click", function () {
+                if (!saceLinhas.length) { msg.textContent = "Sem dados para gerar a imagem."; return; }
+                msg.textContent = "Gerando imagem…";
+                const c = desenhar();
+                c.toBlob(function (blob) {
+                    if (!blob) { msg.textContent = "Não foi possível gerar a imagem."; return; }
+                    const nome = "rios-agora-story.png", arq = new File([blob], nome, { type: "image/png" });
+                    if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+                        navigator.share({ files: [arq], title: "Nível dos rios" }).then(function () { msg.textContent = "Pronto."; }).catch(function (err) {
+                            if (err && err.name === "AbortError") { msg.textContent = ""; return; }
+                            baixar(blob, nome); msg.textContent = "Imagem baixada.";
+                        });
+                    } else { baixar(blob, nome); msg.textContent = "Imagem baixada (1080×1920)."; }
+                }, "image/png");
+            });
+        })();
 
         // ============= ABAS =============
         (function () {
