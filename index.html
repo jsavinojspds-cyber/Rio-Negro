@@ -2370,17 +2370,33 @@
                 x.fillStyle = "#ffffff"; ajusta(x, "NÍVEL DOS RIOS", 900, 64, "800"); x.fillText("NÍVEL DOS RIOS", W / 2, 745);
                 x.fillStyle = "#00d4ff"; ajusta(x, "Atualizado em " + saceGerado.slice(8, 10) + "/" + saceGerado.slice(5, 7) + " às " + saceGerado.slice(11, 16) + " (Manaus)", 900, 32, "600");
                 x.fillText("Atualizado em " + saceGerado.slice(8, 10) + "/" + saceGerado.slice(5, 7) + " às " + saceGerado.slice(11, 16) + " (Manaus)", W / 2, 795);
-                // linhas
-                const n = saceLinhas.length, top = 830, bottom = 1660, rh = Math.min(104, Math.floor((bottom - top) / Math.max(n, 1)));
-                saceLinhas.forEach(function (l, i) {
-                    const y = top + i * rh;
-                    x.fillStyle = i % 2 ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.07)"; x.fillRect(50, y, W - 100, rh - 6);
-                    x.fillStyle = l.cor; x.fillRect(50, y, 10, rh - 6);
-                    x.textAlign = "left"; x.fillStyle = "#ffffff"; ajusta(x, l.nome, 470, 38, "700"); x.fillText(l.nome, 84, y + 44);
-                    x.fillStyle = "#90a4ae"; ajusta(x, l.rio, 470, 25, "400"); x.fillText("Rio " + l.rio.replace(/^Rio\s+/i, ""), 84, y + 78);
-                    x.textAlign = "right"; x.fillStyle = "#ffffff"; ajusta(x, fmtM(l.cm), 230, 46, "800"); x.fillText(fmtM(l.cm), 790, y + 56);
-                    x.fillStyle = l.cor; ajusta(x, l.difTxt, 200, 34, "700"); x.fillText(l.difTxt, 1010 - 0, y + 44);
-                    ajusta(x, l.fase, 200, 26, "600"); x.fillText(l.fase, 1010, y + 78);
+                // linhas agrupadas por rio (ordem em que aparecem nos dados)
+                const grupos = [];
+                saceLinhas.forEach(function (l) {
+                    const nomeRio = String(l.rio).replace(/^Rio\s+/i, "");
+                    let gp = grupos.filter(function (q) { return q.rio === nomeRio; })[0];
+                    if (!gp) { gp = { rio: nomeRio, itens: [] }; grupos.push(gp); }
+                    gp.itens.push(l);
+                });
+                const n = saceLinhas.length, top = 830, bottom = 1665, hh = 54;
+                const rh = Math.min(88, Math.floor((bottom - top - grupos.length * hh) / Math.max(n, 1)));
+                let y = top;
+                grupos.forEach(function (gp) {
+                    x.textAlign = "left"; x.fillStyle = "#00d4ff"; ajusta(x, "RIO " + gp.rio.toUpperCase(), 600, 30, "800");
+                    x.fillText("RIO " + gp.rio.toUpperCase(), 54, y + 38);
+                    const wt = x.measureText("RIO " + gp.rio.toUpperCase()).width;
+                    x.fillStyle = "rgba(0,212,255,0.35)"; x.fillRect(54 + wt + 20, y + 29, W - 54 - 54 - wt - 20, 2);
+                    y += hh;
+                    gp.itens.forEach(function (l, i) {
+                        x.fillStyle = i % 2 ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.07)"; x.fillRect(50, y, W - 100, rh - 6);
+                        x.fillStyle = l.cor; x.fillRect(50, y, 10, rh - 6);
+                        const cy = y + (rh - 6) / 2;
+                        x.textAlign = "left"; x.fillStyle = "#ffffff"; ajusta(x, l.nome, 470, 38, "700"); x.fillText(l.nome, 84, cy + 13);
+                        x.textAlign = "right"; x.fillStyle = "#ffffff"; ajusta(x, fmtM(l.cm), 230, 46, "800"); x.fillText(fmtM(l.cm), 790, cy + 16);
+                        x.fillStyle = l.cor; ajusta(x, l.difTxt, 200, 34, "700"); x.fillText(l.difTxt, 1010, cy - 2);
+                        ajusta(x, l.fase, 200, 26, "600"); x.fillText(l.fase, 1010, cy + 28);
+                        y += rh;
+                    });
                 });
                 x.textAlign = "center"; x.fillStyle = "#90a4ae"; ajusta(x, "Variação nas últimas 24h · Fonte: SGB/SACE (dados automáticos, sem revisão)", 960, 26, "400");
                 x.fillText("Variação nas últimas 24h · Fonte: SGB/SACE (dados automáticos, sem revisão)", W / 2, 1700);
