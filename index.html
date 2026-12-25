@@ -2603,7 +2603,7 @@
                 card("Pico do ano", fm(picoAno.cota), "em " + p2(picoAno.dia) + "/" + p2(picoAno.mes) + "/" + picoAno.ano);
             // mesmo dia em anos anteriores
             let tb = "";
-            [1, 2].forEach(function (k) { const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) { const df = ultimo.cota - v; tb += "<tr><td>" + p2(ultimo.dia) + "/" + p2(ultimo.mes) + "/" + (ultimo.ano - k) + "</td><td>" + fm(v) + "</td><td style='color:#00d4ff'>" + fmS(df) + (df >= 0 ? " acima" : " abaixo") + " de hoje</td></tr>"; } });
+            [1, 2].forEach(function (k) { const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) { const df = ultimo.cota - v; tb += "<tr><td>" + p2(ultimo.dia) + "/" + p2(ultimo.mes) + "/" + (ultimo.ano - k) + "</td><td>" + fm(v) + "</td><td style='color:#00d4ff'>" + fmS(df) + (df >= 0 ? " acima" : " abaixo") + "</td></tr>"; } });
             q("mn-comparacao").innerHTML = tb ? "<div class='section-title' style='margin:6px 0 8px;font-size:1.05em;'>Mesmo dia em anos anteriores</div><div style='overflow-x:auto;'><table class='data-table'><thead><tr><th>Data</th><th>Nível</th><th>Hoje em relação a esse dia</th></tr></thead><tbody>" + tb + "</tbody></table></div>" : "";
             // projeção simples
             if (dif7 !== null) {
