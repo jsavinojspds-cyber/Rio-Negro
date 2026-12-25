@@ -129,7 +129,7 @@ Ver `docs/AUTOMACAO.md` para o guia completo de setup.
 - Estações (pm): Manaus 8, Cucuí 28, São Gabriel da Cachoeira = Curicuriari 23, Barcelos 14, Fonte Boa 16, Manacapuru 12, Itacoatiara 26, Porto Velho 33 (Tabatinga 15 só na aba Solimões).
 - `sace.py` só grava a série; nível, variação 24h e fase são calculados no navegador (`renderSace()`), sem hardcode.
 - A página só pode ler arquivos do próprio site (CSP `connect-src 'self'`): o navegador não busca o SACE direto.
-- Atualização: 8h (dentro de `atualizar-dados.yml`, via cron-job.org) + 14h e 20h de Manaus (`atualizar-sace.yml`, `schedule`). Todos usam o mesmo grupo `concurrency`.
+- Atualização: a cada 15 min (`atualizar-sace.yml`, `schedule` `*/15`), a pedido do dono para acompanhar o ritmo do SACE; também roda dentro de `atualizar-dados.yml` às 8h. Ambos usam o mesmo grupo `concurrency`. Com a página aberta, o navegador recarrega `sace.js` a cada 5 min.
 - Falhas e saltos > 100 cm entre leituras aparecem como `::error::`/`::warning::` na aba Actions.
 
 ## 🎨 Design System
@@ -200,4 +200,4 @@ Prefira `sys.exit(1)` com mensagem clara a gravar um `data.js` incerto.
 - Não adicionar dependências pesadas (React, Vue, build step, etc)
 - Não voltar a hardcodar dados/KPIs no HTML (quebra a automação)
 - Não remover a validação de anomalias do scraper
-- Não aumentar a frequência do scraper além de 1x/dia sem necessidade real
+- Não aumentar a frequência do scraper do Porto de Manaus (`scraper.py`) além de 1x/dia sem necessidade real. (Exceção pedida pelo dono: a coleta do SACE, `sace.py`, roda a cada 15 min.)

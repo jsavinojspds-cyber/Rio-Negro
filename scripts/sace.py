@@ -102,7 +102,7 @@ def main():
 
     corpo = ("// Dados do SACE/SGB (sace.sgb.gov.br): gerado automaticamente por scripts/sace.py\n"
              "// Não editar manualmente. Horário de Manaus. Gerado em %s\n"
-             "const sace = {\"gerado\":\"%s\",\"estacoes\":%s};\n") % (
+             "var sace = {\"gerado\":\"%s\",\"estacoes\":%s};\n") % (
         agora_manaus.strftime("%Y-%m-%d %H:%M"), agora_manaus.strftime("%Y-%m-%dT%H:%M"),
         json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     with open("src/sace.js", "w", encoding="utf-8") as f:

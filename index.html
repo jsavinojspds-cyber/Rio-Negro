@@ -1128,7 +1128,7 @@
                 <div class="section-header">
                     <div class="section-title">Rios agora · Estações do SACE/SGB</div>
                 </div>
-                <div style="font-size:0.9em;opacity:0.8;margin-bottom:14px;">Medição automática a cada 15 minutos nas estações. O painel é atualizado 3 vezes ao dia. Dados automáticos do SGB, sem revisão: o oficial é o boletim do SGB.</div>
+                <div style="font-size:0.9em;opacity:0.8;margin-bottom:14px;">Medição automática a cada 15 minutos nas estações. O painel acompanha o SACE e é atualizado a cada 15 minutos (pode atrasar alguns minutos). Dados automáticos do SGB, sem revisão: o oficial é o boletim do SGB.</div>
                 <div style="overflow-x:auto;">
                     <table class="data-table" id="rios-tabela">
                         <thead><tr><th>Estação</th><th>Rio</th><th>Nível</th><th>Últimas 24h</th><th>Fase</th><th>Últimas 72h</th><th>Última medição</th></tr></thead>
@@ -2271,7 +2271,7 @@
 
         // ============= RIOS AGORA (SACE/SGB) =============
         // Tudo calculado aqui a partir de sace.estacoes[*].serie (cota em cm, horário de Manaus).
-        (function renderSace() {
+        function renderSace() {
             const sec = document.getElementById("rios-secao");
             const corpo = document.getElementById("rios-corpo");
             if (!sec || !corpo) return;
@@ -2312,7 +2312,18 @@
             corpo.innerHTML = html;
             const rod = document.getElementById("rios-rodape");
             if (rod) rod.textContent = "Fonte: SGB/SACE (sace.sgb.gov.br). Horário de Manaus. Painel atualizado em " + fmtDH(sace.gerado) + ". Fase pela variação em 24h (±" + LIMIAR_CM + " cm).";
-        })();
+        }
+        renderSace();
+        // Recarrega o sace.js a cada 5 min com a página aberta (o robô atualiza o arquivo a cada ~15 min).
+        // Date.now() só evita cache do arquivo; nenhum cálculo depende do relógio do aparelho.
+        setInterval(function () {
+            if (document.hidden) return;
+            const sc = document.createElement("script");
+            sc.src = "sace.js?v=" + Date.now();
+            sc.onload = function () { renderSace(); sc.remove(); };
+            sc.onerror = function () { sc.remove(); };
+            document.head.appendChild(sc);
+        }, 300000);
 
         // ============= ABAS =============
         (function () {
