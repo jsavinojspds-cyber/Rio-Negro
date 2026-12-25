@@ -2450,18 +2450,18 @@
                 const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a1929"); g.addColorStop(0.5, "#0f2a47"); g.addColorStop(1, "#0a1929");
                 x.fillStyle = g; x.fillRect(0, 0, W, H);
                 const F = function (peso, px) { x.font = peso + " " + px + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; };
-                logoTopo(x, W, 380, 120);
+                logoTopo(x, W, 340, 110);
                 x.textAlign = "center";
-                x.fillStyle = "#fff"; F("800", 62); x.fillText("MANAUS EM NÚMEROS", W / 2, 575);
-                x.fillStyle = "#00d4ff"; F("600", 30); x.fillText("Porto de Manaus · dado de " + dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + ultimo.ano, W / 2, 620);
+                x.fillStyle = "#fff"; F("800", 62); x.fillText("MANAUS EM NÚMEROS", W / 2, 525);
+                x.fillStyle = "#00d4ff"; F("600", 30); x.fillText("Porto de Manaus · dado de " + dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + ultimo.ano, W / 2, 568);
                 // números
                 const dif7 = seteDiasAtras ? ultimo.cota - seteDiasAtras.cota : null;
                 const fase = dif7 === null ? "—" : dif7 >= 0.15 ? "Enchente" : dif7 <= -0.15 ? "Vazante" : "Estável";
                 const cor = fase === "Enchente" ? "#4caf50" : fase === "Vazante" ? "#f44336" : "#ff9800";
                 const seta = fase === "Enchente" ? "▲ " : fase === "Vazante" ? "▼ " : "● ";
-                x.fillStyle = "#fff"; F("800", 150); x.fillText(fmtM(ultimo.cota * 100), W / 2, 780);
+                x.fillStyle = "#fff"; F("800", 150); x.fillText(fmtM(ultimo.cota * 100), W / 2, 725);
                 x.fillStyle = cor; F("700", 38);
-                x.fillText(seta + fase + (penultimo ? " · " + cmTxt(ultimo.cota - penultimo.cota) + " em 24h" : ""), W / 2, 840);
+                x.fillText(seta + fase + (penultimo ? " · " + cmTxt(ultimo.cota - penultimo.cota) + " em 24h" : ""), W / 2, 785);
                 // sequência de dias na mesma direção
                 let seq = 0, dir = 0;
                 for (let i = flatSeries.length - 1; i > 0; i--) {
@@ -2478,7 +2478,7 @@
                 ];
                 const cw = Math.floor((W - 100 - 40) / 3);
                 cards.forEach(function (cd, i) {
-                    const cx = 50 + i * (cw + 20), cy = 885;
+                    const cx = 50 + i * (cw + 20), cy = 830;
                     x.fillStyle = "rgba(255,255,255,0.07)"; x.fillRect(cx, cy, cw, 160);
                     x.textAlign = "center"; const mid = cx + cw / 2;
                     x.fillStyle = "#90a4ae"; F("700", 22); x.fillText(cd[0], mid, cy + 38);
@@ -2486,8 +2486,8 @@
                     x.fillStyle = "#90a4ae"; ajusta(x, cd[2], cw - 24, 22, "400"); x.fillText(cd[2], mid, cy + 133);
                 });
                 // mesmo dia em anos anteriores
-                x.textAlign = "left"; x.fillStyle = "#00d4ff"; F("800", 28); x.fillText("MESMO DIA EM ANOS ANTERIORES", 54, 1100);
-                let yy = 1105; const comp = [];
+                x.textAlign = "left"; x.fillStyle = "#00d4ff"; F("800", 28); x.fillText("MESMO DIA EM ANOS ANTERIORES", 54, 1045);
+                let yy = 1050; const comp = [];
                 [1, 2].forEach(function (k) { const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) comp.push([ultimo.ano - k, v]); });
                 comp.forEach(function (cp) {
                     x.fillStyle = "rgba(255,255,255,0.05)"; x.fillRect(50, yy + 10, W - 100, 62);
@@ -2495,10 +2495,10 @@
                     x.textAlign = "right"; F("700", 34); x.fillText(fmtM(cp[1] * 100), 640, yy + 52);
                     const df = ultimo.cota - cp[1];
                     x.fillStyle = "#00d4ff"; F("700", 34); x.fillText(mTxt(df) + (df >= 0 ? " acima" : " abaixo"), 1010, yy + 52);
-                    yy += 72;
+                    yy += 66;
                 });
                 // gráfico: 60 dias × mesmo período do ano anterior
-                const N = 60, gx = 90, gw = W - 180, gy = 1275, gh = 250, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia);
+                const N = 60, gx = 90, gw = W - 180, gy = 1290, gh = 240, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia);
                 const atu = [], ant = [];
                 for (let k = N - 1; k >= 0; k--) {
                     const dt = new Date((base - k) * 864e5), a = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
@@ -2527,9 +2527,9 @@
                 // extremos da série
                 x.textAlign = "center"; x.fillStyle = "#b0bec5"; F("400", 25);
                 const txtExt = "Menor da série: " + fmtM(minHist.cota * 100) + " (" + dd2(minHist.mes) + "/" + minHist.ano + ") · Maior: " + fmtM(picoHist.cota * 100) + " (" + dd2(picoHist.mes) + "/" + picoHist.ano + ")";
-                ajusta(x, txtExt, 980, 25, "400"); x.fillText(txtExt, W / 2, 1610);
+                ajusta(x, txtExt, 980, 25, "400"); x.fillText(txtExt, W / 2, 1618);
                 x.fillStyle = "#78909c"; ajusta(x, "Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, 980, 22, "400");
-                x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, 1648);
+                x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, 1654);
                 return c;
             }
             const btn2 = document.getElementById("manaus-story-btn");
