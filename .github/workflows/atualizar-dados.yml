@@ -6,6 +6,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: rio-negro-dados
+  cancel-in-progress: false
+
 jobs:
   atualizar:
     runs-on: ubuntu-latest
@@ -29,17 +33,22 @@ jobs:
         continue-on-error: true
         run: python scripts/cabeceira.py
 
+      - name: Buscar estações do SACE/SGB (aba "Rios agora")
+        continue-on-error: true
+        run: python scripts/sace.py
+
       - name: Copiar arquivos atualizados para a raiz (GitHub Pages)
         run: |
           cp src/index.html index.html
           cp src/data.js data.js
           if [ -f src/cabeceira.js ]; then cp src/cabeceira.js cabeceira.js; fi
+          if [ -f src/sace.js ]; then cp src/sace.js sace.js; fi
 
       - name: Commit e push (se houver mudanças)
         run: |
           git config user.name "Rio Negro Bot"
           git config user.email "actions@github.com"
-          git add data.js src/data.js data/rio-negro-cotas.json index.html cabeceira.js src/cabeceira.js
+          git add data.js src/data.js data/rio-negro-cotas.json index.html cabeceira.js src/cabeceira.js sace.js src/sace.js
           if git diff --staged --quiet; then
             echo "Nenhuma mudança para commitar."
           else

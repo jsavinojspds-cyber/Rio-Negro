@@ -806,6 +806,7 @@
             <button class="tab-btn active" role="tab" id="tab-geral" aria-controls="aba-geral" aria-selected="true" data-tab="geral">Visão geral</button>
             <button class="tab-btn" role="tab" id="tab-passeios" aria-controls="aba-passeios" aria-selected="false" data-tab="passeios" tabindex="-1">Passeios</button>
             <button class="tab-btn" role="tab" id="tab-solimoes" aria-controls="aba-solimoes" aria-selected="false" data-tab="solimoes" tabindex="-1">Solimões</button>
+            <button class="tab-btn" role="tab" id="tab-rios" aria-controls="aba-rios" aria-selected="false" data-tab="rios" tabindex="-1">Rios agora</button>
             <button class="tab-btn" role="tab" id="tab-estatisticas" aria-controls="aba-estatisticas" aria-selected="false" data-tab="estatisticas" tabindex="-1">Estatísticas</button>
         </nav>
 
@@ -1122,6 +1123,22 @@
         </div>
         </div>
 
+        <div class="tab-panel" id="aba-rios" role="tabpanel" aria-labelledby="tab-rios" hidden>
+            <div class="section" id="rios-secao">
+                <div class="section-header">
+                    <div class="section-title">Rios agora · Estações do SACE/SGB</div>
+                </div>
+                <div style="font-size:0.9em;opacity:0.8;margin-bottom:14px;">Medição automática a cada 15 minutos nas estações. O painel é atualizado 3 vezes ao dia. Dados automáticos do SGB, sem revisão: o oficial é o boletim do SGB.</div>
+                <div style="overflow-x:auto;">
+                    <table class="data-table" id="rios-tabela">
+                        <thead><tr><th>Estação</th><th>Rio</th><th>Nível</th><th>Últimas 24h</th><th>Fase</th><th>Últimas 72h</th><th>Última medição</th></tr></thead>
+                        <tbody id="rios-corpo"></tbody>
+                    </table>
+                </div>
+                <div id="rios-rodape" style="margin-top:12px;font-size:0.8em;color:var(--text-secondary);"></div>
+            </div>
+        </div><!-- /aba-rios -->
+
         <div class="tab-panel" id="aba-estatisticas" role="tabpanel" aria-labelledby="tab-estatisticas" hidden>
             <div class="section">
                 <div class="section-title" style="margin-bottom: 14px;">Estatísticas de 120 anos do Rio Negro</div>
@@ -1136,6 +1153,7 @@
 
     <script src="data.js"></script>
     <script src="cabeceira.js"></script>
+    <script src="sace.js"></script>
     <script>
         // ============= DADOS =============
         // (objeto "dados" já carregado via data.js)
@@ -2251,11 +2269,56 @@
             });
         })();
 
+        // ============= RIOS AGORA (SACE/SGB) =============
+        // Tudo calculado aqui a partir de sace.estacoes[*].serie (cota em cm, horário de Manaus).
+        (function renderSace() {
+            const sec = document.getElementById("rios-secao");
+            const corpo = document.getElementById("rios-corpo");
+            if (!sec || !corpo) return;
+            if (typeof sace === "undefined" || !sace.estacoes) { sec.style.display = "none"; const bt = document.getElementById("tab-rios"); if (bt) bt.style.display = "none"; return; }
+            const LIMIAR_CM = 5; // variação em 24h para considerar enchente/vazante
+            const t = function (iso) { return new Date(iso + ":00Z").getTime(); }; // só diferenças: o fuso se cancela
+            const fmtM = function (cm) { return (cm / 100).toFixed(2).replace(".", ",") + " m"; };
+            const fmtDH = function (iso) { return iso.slice(8, 10) + "/" + iso.slice(5, 7) + " " + iso.slice(11, 16); };
+            function spark(serie) {
+                if (serie.length < 2) return "";
+                const w = 120, h = 28, vs = serie.map(function (p) { return p[1]; });
+                const mn = Math.min.apply(null, vs), mx = Math.max.apply(null, vs), r = (mx - mn) || 1;
+                const pts = vs.map(function (v, i) { return (i * w / (vs.length - 1)).toFixed(1) + "," + (h - 2 - (v - mn) * (h - 4) / r).toFixed(1); }).join(" ");
+                return "<svg width='" + w + "' height='" + h + "' viewBox='0 0 " + w + " " + h + "' aria-hidden='true'><polyline fill='none' stroke='#00d4ff' stroke-width='1.5' points='" + pts + "'/></svg>";
+            }
+            const ref = t(sace.gerado);
+            let html = "", maisAtraso = 0;
+            Object.keys(sace.estacoes).forEach(function (k) {
+                const e = sace.estacoes[k], s = e.serie || [];
+                if (!s.length) return;
+                const u = s[s.length - 1], tu = t(u[0]);
+                let p = null;
+                for (let i = s.length - 1; i >= 0; i--) { if (tu - t(s[i][0]) >= 24 * 3600e3) { p = s[i]; break; } }
+                const dif = p ? u[1] - p[1] : null;
+                let fase = "—", cor = "#78909c", difTxt = "—";
+                if (dif !== null) {
+                    difTxt = (dif > 0 ? "+" : "") + dif + " cm";
+                    if (dif >= LIMIAR_CM) { fase = "Enchente"; cor = "#4caf50"; }
+                    else if (dif <= -LIMIAR_CM) { fase = "Vazante"; cor = "#f44336"; }
+                    else { fase = "Estável"; cor = "#ff9800"; }
+                }
+                const atrasoH = (ref - tu) / 3600e3;
+                if (atrasoH > maisAtraso) maisAtraso = atrasoH;
+                const aviso = atrasoH > 6 ? " <span title='Medição atrasada em relação à última atualização do painel' style='color:#ff9800'>⚠</span>" : "";
+                const nota = e.nota ? " <span style='opacity:0.6;font-size:0.8em'>(" + e.nota + ")</span>" : "";
+                html += "<tr><td><strong>" + e.nome + "</strong>" + nota + "</td><td>" + e.rio + "</td><td>" + fmtM(u[1]) + "</td><td style='color:" + cor + "'>" + difTxt + "</td><td style='color:" + cor + "'>" + fase + "</td><td>" + spark(s) + "</td><td>" + fmtDH(u[0]) + aviso + "</td></tr>";
+            });
+            corpo.innerHTML = html;
+            const rod = document.getElementById("rios-rodape");
+            if (rod) rod.textContent = "Fonte: SGB/SACE (sace.sgb.gov.br). Horário de Manaus. Painel atualizado em " + fmtDH(sace.gerado) + ". Fase pela variação em 24h (±" + LIMIAR_CM + " cm).";
+        })();
+
         // ============= ABAS =============
         (function () {
             const botoes = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
-            const painel = { geral: document.getElementById("aba-geral"), passeios: document.getElementById("aba-passeios"), solimoes: document.getElementById("aba-solimoes"), estatisticas: document.getElementById("aba-estatisticas") };
-            if (!botoes.length || !painel.geral || !painel.passeios || !painel.solimoes || !painel.estatisticas) return;
+            const painel = { geral: document.getElementById("aba-geral"), passeios: document.getElementById("aba-passeios"), solimoes: document.getElementById("aba-solimoes"), rios: document.getElementById("aba-rios"), estatisticas: document.getElementById("aba-estatisticas") };
+            if (!botoes.length || !painel.geral || !painel.passeios || !painel.solimoes || !painel.rios || !painel.estatisticas) return;
             function ativar(nome, focar) {
                 if (!painel[nome]) nome = "geral";
                 botoes.forEach(function (b) {

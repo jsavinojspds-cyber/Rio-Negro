@@ -25,6 +25,8 @@ src/
 scripts/
 ├── scraper.py       ← Roda via GitHub Actions, busca dados do site, atualiza data.js
 ├── update-data.py   ← Fallback manual (mesma lógica, mas você cola os dados)
+├── cabeceira.py     ← Solimões (Tabatinga/Manacapuru): lê o CSV do SACE e SOMA dias novos ao histórico de src/cabeceira.js
+├── sace.py          ← Aba "Rios agora": 8 estações do SACE/SGB (CSV a cada 15 min) → src/sace.js (série horária de 72 h)
 └── requirements.txt ← requests, beautifulsoup4, lxml
 
 .github/workflows/
@@ -120,6 +122,15 @@ Se pedirem para consertar o scraper porque o site mudou:
   Settings → Actions → General → Workflow permissions
 
 Ver `docs/AUTOMACAO.md` para o guia completo de setup.
+
+## 🌊 Aba "Rios agora" (SACE/SGB)
+
+- Fonte: `https://sace.sgb.gov.br/niveis/api/dados/amazonas_<pm>_cota.csv` (`data_hora_medicao;indice`, cota em cm, horário de Manaus, leitura a cada ~15 min). O endereço antigo `relatorio.php` dá 404.
+- Estações (pm): Manaus 8, Cucuí 28, São Gabriel da Cachoeira = Curicuriari 23, Barcelos 14, Fonte Boa 16, Manacapuru 12, Itacoatiara 26, Porto Velho 33 (Tabatinga 15 só na aba Solimões).
+- `sace.py` só grava a série; nível, variação 24h e fase são calculados no navegador (`renderSace()`), sem hardcode.
+- A página só pode ler arquivos do próprio site (CSP `connect-src 'self'`): o navegador não busca o SACE direto.
+- Atualização: 8h (dentro de `atualizar-dados.yml`, via cron-job.org) + 14h e 20h de Manaus (`atualizar-sace.yml`, `schedule`). Todos usam o mesmo grupo `concurrency`.
+- Falhas e saltos > 100 cm entre leituras aparecem como `::error::`/`::warning::` na aba Actions.
 
 ## 🎨 Design System
 

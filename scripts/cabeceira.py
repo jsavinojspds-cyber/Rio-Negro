@@ -2,14 +2,15 @@
 """Busca no SACE/SGB o nível diário de estações a montante de Manaus
 (Tabatinga e Manacapuru, rio Solimões) e grava src/cabeceira.js.
 
-Fonte: https://sace.sgb.gov.br (relatório de cada estação, dados de telemetria).
+Fonte: https://sace.sgb.gov.br/niveis/api/dados/amazonas_<pm>_cota.csv (telemetria, cota em cm).
+(O endereço antigo relatorio.php deixou de trazer os dados; corrigido em dez/2026.)
 Falha ruidosamente (exit 1) se não conseguir ler: nunca grava dado incerto.
 """
 import json, re, sys, datetime
 from collections import OrderedDict
 import requests
 
-BASE = "https://sace.sgb.gov.br/relatorio.php"
+BASE = "https://sace.sgb.gov.br/niveis/api/dados/amazonas_%d_cota.csv"
 ESTACOES = OrderedDict([
     ("tabatinga",  {"nome": "Tabatinga",  "rio": "Solimões", "pm": 15, "s": 36, "sr": ""}),
     ("manacapuru", {"nome": "Manacapuru", "rio": "Solimões", "pm": 12, "s": 26, "sr": 99}),
@@ -17,39 +18,56 @@ ESTACOES = OrderedDict([
 DIAS = 150
 
 
-def parse(html):
-    m = re.search(r"const labels\s*=\s*\[([^\]]*)\]", html)
-    v = re.search(r"const valoresCota\s*=\s*\[([^\]]*)\]", html)
-    if not m or not v:
-        raise ValueError("labels/valoresCota não encontrados (site mudou?)")
-    labels = re.findall(r"'([^']+)'", m.group(1))
-    vals = [x.strip() for x in v.group(1).split(",") if x.strip()]
-    if len(labels) != len(vals):
-        raise ValueError("labels e valores com tamanhos diferentes")
+def parse(texto):
+    linhas = texto.strip().splitlines()
+    if not linhas or linhas[0].split(";")[0].strip() != "data_hora_medicao":
+        raise ValueError("cabeçalho do CSV inesperado (site mudou?)")
     por_dia = {}
-    for l, x in zip(labels, vals):
+    for lin in linhas[1:]:
+        campos = lin.split(";")
+        if len(campos) < 2 or not campos[1].strip():
+            continue
         try:
-            c = float(x)
+            c = float(campos[1])
         except ValueError:
             continue
         if c == 0:  # preenchimento sem leitura
             continue
-        por_dia.setdefault(l[:10], []).append(c / 100.0)
+        por_dia.setdefault(campos[0][:10], []).append(c / 100.0)
     dias = sorted(por_dia)[-DIAS:]
     serie = [[d, round(sum(por_dia[d]) / len(por_dia[d]), 2)] for d in dias]
     return serie
 
 
+def historico_salvo():
+    """Série diária já gravada em src/cabeceira.js (para somar dias novos sem perder o histórico)."""
+    try:
+        txt = open("src/cabeceira.js", encoding="utf-8").read()
+        dados = json.loads(txt[txt.index("const cabeceira = ") + len("const cabeceira = "):].rstrip().rstrip(";"))
+        return {k: v.get("dias", []) for k, v in dados.items()}
+    except Exception:
+        return {}
+
+
+def somar(antigo, novo):
+    """Junta por data: o dado novo substitui o antigo no mesmo dia."""
+    por_dia = {d: v for d, v in antigo}
+    por_dia.update({d: v for d, v in novo})
+    return [[d, por_dia[d]] for d in sorted(por_dia)][-DIAS:]
+
+
 def main():
     out = OrderedDict()
+    salvo = historico_salvo()
     for chave, e in ESTACOES.items():
-        r = requests.get(BASE, params={"apenas_grafico": "sim", "bacia": "amazonas",
-                                       "pm": e["pm"], "s": e["s"], "sr": e["sr"]},
-                         headers={"User-Agent": "Mozilla/5.0 RioNegroDashboard"}, timeout=60)
+        r = requests.get(BASE % e["pm"], headers={"User-Agent": "Mozilla/5.0 RioNegroDashboard"}, timeout=60)
         r.raise_for_status()
-        serie = parse(r.text)
+        novo = parse(r.text)
+        if len(novo) < 2:
+            raise ValueError("%s: poucos dias lidos (%d)" % (e["nome"], len(novo)))
+        serie = somar(salvo.get(chave, []), novo)
         if len(serie) < 20:
-            raise ValueError("%s: poucos dias lidos (%d)" % (e["nome"], len(serie)))
+            raise ValueError("%s: histórico curto (%d dias)" % (e["nome"], len(serie)))
         niveis = [x[1] for x in serie]
         if min(niveis) < -2 or max(niveis) > 40:
             raise ValueError("%s: valores fora do intervalo plausível" % e["nome"])
