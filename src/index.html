@@ -804,6 +804,7 @@
         <!-- ABAS -->
         <nav class="tabs" role="tablist" aria-label="Seções do painel">
             <button class="tab-btn active" role="tab" id="tab-geral" aria-controls="aba-geral" aria-selected="true" data-tab="geral">Visão geral</button>
+            <button class="tab-btn" role="tab" id="tab-manaus" aria-controls="aba-manaus" aria-selected="false" data-tab="manaus" tabindex="-1">Manaus em números</button>
             <button class="tab-btn" role="tab" id="tab-passeios" aria-controls="aba-passeios" aria-selected="false" data-tab="passeios" tabindex="-1">Passeios</button>
             <button class="tab-btn" role="tab" id="tab-solimoes" aria-controls="aba-solimoes" aria-selected="false" data-tab="solimoes" tabindex="-1">Solimões</button>
             <button class="tab-btn" role="tab" id="tab-rios" aria-controls="aba-rios" aria-selected="false" data-tab="rios" tabindex="-1">Rios agora</button>
@@ -1064,6 +1065,25 @@
         
         </div><!-- /aba-geral -->
 
+        <div class="tab-panel" id="aba-manaus" role="tabpanel" aria-labelledby="tab-manaus" hidden>
+            <div class="section" id="mn-secao">
+                <div class="section-header">
+                    <div class="section-title">Manaus em números</div>
+                </div>
+                <div id="mn-fonte" style="font-size:0.9em;opacity:0.8;margin-bottom:14px;"></div>
+                <div class="kpi-grid" id="mn-cards"></div>
+                <div id="mn-comparacao" style="margin-bottom:14px;"></div>
+                <div id="mn-projecao" style="margin-bottom:18px;"></div>
+                <div class="section-title" style="margin:6px 0 10px;font-size:1.05em;">Últimos 60 dias: 3 anos lado a lado</div>
+                <div class="chart-container"><canvas id="chartManaus60"></canvas></div>
+                <div id="mn-extremos" style="margin-top:12px;font-size:0.85em;color:var(--text-secondary);"></div>
+                <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <button type="button" id="manaus-story-btn2" style="background:var(--accent);color:#0a1929;border:0;border-radius:8px;padding:12px 18px;font-size:1em;font-weight:700;cursor:pointer;">📲 Salvar para Stories</button>
+                    <span class="story-msg" style="font-size:0.85em;color:var(--text-secondary);" role="status"></span>
+                </div>
+            </div>
+        </div><!-- /aba-manaus -->
+
         <div class="tab-panel" id="aba-passeios" role="tabpanel" aria-labelledby="tab-passeios" hidden>
             <div class="section" id="passeios-resumo-secao">
                 <div class="section-title" style="margin-bottom: 12px;">Passeios hoje</div>
@@ -1139,7 +1159,7 @@
                 <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
                     <button type="button" id="rios-story-btn" style="background:var(--accent);color:#0a1929;border:0;border-radius:8px;padding:12px 18px;font-size:1em;font-weight:700;cursor:pointer;">📲 Salvar para Stories</button>
                     <button type="button" id="manaus-story-btn" style="background:transparent;color:var(--accent);border:2px solid var(--accent);border-radius:8px;padding:10px 18px;font-size:1em;font-weight:700;cursor:pointer;">📲 Stories: Manaus em números</button>
-                    <span id="rios-story-msg" style="font-size:0.85em;color:var(--text-secondary);" role="status"></span>
+                    <span class="story-msg" id="rios-story-msg" style="font-size:0.85em;color:var(--text-secondary);" role="status"></span>
                 </div>
             </div>
         </div><!-- /aba-rios -->
@@ -2338,7 +2358,8 @@
         // ============= STORY (imagem vertical 1080x1920 para Instagram/WhatsApp) =============
         // Usa só as linhas já calculadas em renderSace(); a logo é desenhada com a proporção original.
         (function () {
-            const btn = document.getElementById("rios-story-btn"), msg = document.getElementById("rios-story-msg");
+            const btn = document.getElementById("rios-story-btn");
+            const msg = { set textContent(v) { Array.prototype.forEach.call(document.querySelectorAll(".story-msg"), function (e) { e.textContent = v; }); } };
             if (!btn) return;
             const logo = new Image(); let logoOk = false;
             logo.onload = function () { logoOk = true; }; logo.src = "furia-logo.png";
@@ -2545,15 +2566,74 @@
                 x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, 1666);
                 return c;
             }
-            const btn2 = document.getElementById("manaus-story-btn");
-            if (btn2) btn2.addEventListener("click", function () { entregar(desenharManaus(), "manaus-em-numeros-story.png"); });
+            ["manaus-story-btn", "manaus-story-btn2"].forEach(function (id) {
+                const b = document.getElementById(id);
+                if (b) b.addEventListener("click", function () { entregar(desenharManaus(), "manaus-em-numeros-story.png"); });
+            });
+        })();
+
+
+        // ============= ABA MANAUS EM NÚMEROS (série do Porto de Manaus, tudo calculado de `dados`) =============
+        (function () {
+            const q = function (id) { return document.getElementById(id); };
+            if (!q("mn-cards") || !ultimo) return;
+            const fm = function (m) { return m.toFixed(2).replace(".", ",") + " m"; };
+            const fmS = function (m) { return (m > 0 ? "+" : "") + m.toFixed(2).replace(".", ",") + " m"; };
+            const fcm = function (m) { const v = Math.round(m * 100); return (v > 0 ? "+" : "") + v + " cm"; };
+            const p2 = function (n) { return String(n).padStart(2, "0"); };
+            const dnum = function (a, m, d) { return Date.UTC(a, m - 1, d) / 864e5; };
+            const val = function (a, m, d) { const arr = dados[a + "-" + p2(m)]; return arr && arr[d - 1] !== undefined ? arr[d - 1] : null; };
+            const dif7 = seteDiasAtras ? ultimo.cota - seteDiasAtras.cota : null;
+            const fase = dif7 === null ? "—" : dif7 >= 0.15 ? "Enchente" : dif7 <= -0.15 ? "Vazante" : "Estável";
+            const cor = fase === "Enchente" ? "#4caf50" : fase === "Vazante" ? "#f44336" : "#ff9800";
+            const seta = fase === "Enchente" ? "▲ " : fase === "Vazante" ? "▼ " : "● ";
+            let seq = 0, dir = 0;
+            for (let i = flatSeries.length - 1; i > 0; i--) {
+                const d = Math.round((flatSeries[i].cota - flatSeries[i - 1].cota) * 100), sg = d > 0 ? 1 : d < 0 ? -1 : 0;
+                if (i === flatSeries.length - 1) { dir = sg; if (!sg) break; }
+                if (sg !== dir) break;
+                seq++;
+            }
+            q("mn-fonte").textContent = "Fonte: Porto de Manaus (portodemanaus.com.br) · dado de " + p2(ultimo.dia) + "/" + p2(ultimo.mes) + "/" + ultimo.ano + " · série registrada desde " + p2(flatSeries[0].mes) + "/" + flatSeries[0].ano + ".";
+            const card = function (rot, valor, sub, corV) { return "<div class='kpi-card'><div class='kpi-label'>" + rot + "</div><div class='kpi-value'" + (corV ? " style='color:" + corV + "'" : "") + ">" + valor + "</div><div class='kpi-meta'>" + sub + "</div></div>"; };
+            q("mn-cards").innerHTML =
+                card("Nível atual", fm(ultimo.cota), seta + fase + (penultimo ? " · " + fcm(ultimo.cota - penultimo.cota) + " em 24h" : ""), null).replace("<div class='kpi-meta'>", "<div class='kpi-meta' style='color:" + cor + "'>") +
+                card("Últimos 7 dias", dif7 === null ? "—" : fcm(dif7), dif7 === null ? "" : "média " + fcm(dif7 / 7) + " por dia") +
+                card("Sequência", seq ? seq + (seq === 1 ? " dia" : " dias") : "—", seq ? (dir > 0 ? "subindo seguidos" : "baixando seguidos") : "sem variação") +
+                card("Pico do ano", fm(picoAno.cota), "em " + p2(picoAno.dia) + "/" + p2(picoAno.mes) + "/" + picoAno.ano);
+            // mesmo dia em anos anteriores
+            let tb = "";
+            [1, 2].forEach(function (k) { const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) { const df = ultimo.cota - v; tb += "<tr><td>" + p2(ultimo.dia) + "/" + p2(ultimo.mes) + "/" + (ultimo.ano - k) + "</td><td>" + fm(v) + "</td><td style='color:#00d4ff'>" + fmS(df) + (df >= 0 ? " acima" : " abaixo") + " de hoje</td></tr>"; } });
+            q("mn-comparacao").innerHTML = tb ? "<div class='section-title' style='margin:6px 0 8px;font-size:1.05em;'>Mesmo dia em anos anteriores</div><div style='overflow-x:auto;'><table class='data-table'><thead><tr><th>Data</th><th>Nível</th><th>Hoje em relação a esse dia</th></tr></thead><tbody>" + tb + "</tbody></table></div>" : "";
+            // projeção simples
+            if (dif7 !== null) {
+                const dp = new Date((dnum(ultimo.ano, ultimo.mes, ultimo.dia) + 7) * 864e5);
+                q("mn-projecao").innerHTML = "<div style='border-left:4px solid #ffb74d;background:rgba(255,183,77,0.10);border-radius:8px;padding:12px 16px;'><strong style='color:#ffb74d;'>Projeção: ~" + fm(ultimo.cota + dif7) + " em " + p2(dp.getUTCDate()) + "/" + p2(dp.getUTCMonth() + 1) + "</strong><div style='font-size:0.85em;opacity:0.8;margin-top:4px;'>Se mantiver o ritmo dos últimos 7 dias. Estimativa simples, não é previsão oficial.</div></div>";
+            }
+            q("mn-extremos").textContent = "Menor cota da série: " + fm(minHist.cota) + " (" + p2(minHist.mes) + "/" + minHist.ano + ") · Maior: " + fm(picoHist.cota) + " (" + p2(picoHist.mes) + "/" + picoHist.ano + ")";
+            // gráfico
+            if (window.Chart) {
+                const N = 60, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia), lab = [], s0 = [], s1 = [], s2 = [];
+                for (let k = N - 1; k >= 0; k--) {
+                    const dt = new Date((base - k) * 864e5), a = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+                    lab.push(p2(d) + "/" + p2(m)); s0.push(val(a, m, d)); s1.push(val(a - 1, m, d)); s2.push(val(a - 2, m, d));
+                }
+                const ds = function (rot, arr, cor, larg, tr) { return { label: rot, data: arr, borderColor: cor, borderWidth: larg, borderDash: tr, pointRadius: 0, tension: 0.2, fill: false, spanGaps: false }; };
+                new Chart(q("chartManaus60").getContext("2d"), {
+                    type: "line",
+                    data: { labels: lab, datasets: [ds(String(ultimo.ano - 2), s2, "#66b2ff", 2, [2, 6]), ds(String(ultimo.ano - 1), s1, "#ff9800", 2, [8, 6]), ds(String(ultimo.ano), s0, "#00d4ff", 3, [])] },
+                    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+                        plugins: { legend: { labels: { color: "#b0bec5" } }, tooltip: { callbacks: { label: function (c) { return c.parsed.y === null ? null : c.dataset.label + ": " + c.parsed.y.toFixed(2).replace(".", ",") + " m"; } } } },
+                        scales: { x: { ticks: { color: "#78909c", maxTicksLimit: 8 }, grid: { color: "rgba(255,255,255,0.05)" } }, y: { ticks: { color: "#78909c", callback: function (v) { return v + " m"; } }, grid: { color: "rgba(255,255,255,0.05)" } } } }
+                });
+            }
         })();
 
         // ============= ABAS =============
         (function () {
             const botoes = Array.prototype.slice.call(document.querySelectorAll(".tab-btn"));
-            const painel = { geral: document.getElementById("aba-geral"), passeios: document.getElementById("aba-passeios"), solimoes: document.getElementById("aba-solimoes"), rios: document.getElementById("aba-rios"), estatisticas: document.getElementById("aba-estatisticas") };
-            if (!botoes.length || !painel.geral || !painel.passeios || !painel.solimoes || !painel.rios || !painel.estatisticas) return;
+            const painel = { geral: document.getElementById("aba-geral"), manaus: document.getElementById("aba-manaus"), passeios: document.getElementById("aba-passeios"), solimoes: document.getElementById("aba-solimoes"), rios: document.getElementById("aba-rios"), estatisticas: document.getElementById("aba-estatisticas") };
+            if (!botoes.length || !painel.geral || !painel.manaus || !painel.passeios || !painel.solimoes || !painel.rios || !painel.estatisticas) return;
             function ativar(nome, focar) {
                 if (!painel[nome]) nome = "geral";
                 botoes.forEach(function (b) {
