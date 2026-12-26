@@ -44,6 +44,9 @@ jobs:
             echo "Nenhuma mudança para commitar."
           else
             git commit -m "🌊 Estações SACE: $(date -u +'%Y-%m-%d %H:%M UTC')"
-            git pull --rebase
-            git push
+            for i in 1 2 3; do
+              git pull --rebase && git push && exit 0
+              echo "push falhou (tentativa $i), tentando de novo..."; sleep 8
+            done
+            exit 1
           fi

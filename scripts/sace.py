@@ -14,7 +14,7 @@ Falha ruidosamente (exit 1) se algo estiver estranho; nunca grava dado incerto.
 Anomalias (salto grande entre leituras, valor fora do intervalo) geram ::warning::
 visível na aba Actions, mas não bloqueiam (não há humano para confirmar num cron).
 """
-import csv, io, json, sys, datetime
+import csv, io, json, sys, time, datetime
 from collections import OrderedDict
 import requests
 
@@ -71,13 +71,34 @@ def serie_horaria(pontos):
     return [[ts.strftime("%Y-%m-%dT%H:%M"), int(round(cm))] for ts, cm in por_hora.values()]
 
 
-def main():
-    agora_manaus = datetime.datetime.utcnow() - datetime.timedelta(hours=4)
-    out = OrderedDict()
-    for chave, (nome, rio, pm) in ESTACOES.items():
-        r = requests.get(BASE % pm, headers={"User-Agent": "Mozilla/5.0 RioNegroDashboard"}, timeout=60)
-        r.raise_for_status()
-        pontos = ler_csv(r.text)
+def baixar(url, tentativas=3):
+    """GET com novas tentativas: o SACE às vezes demora ou derruba a conexão."""
+    ultimo = None
+    for i in range(tentativas):
+        try:
+            r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 RioNegroDashboard"}, timeout=30)
+            r.raise_for_status()
+            return r.text
+        except Exception as exc:  # noqa
+            ultimo = exc
+            print("tentativa %d/%d falhou (%s): %s" % (i + 1, tentativas, url.rsplit("/", 1)[-1], exc))
+            if i < tentativas - 1:
+                time.sleep(5)
+    raise ultimo
+
+
+def dados_anteriores():
+    """Estações já gravadas em src/sace.js (para não perder uma estação por falha passageira)."""
+    try:
+        txt = open("src/sace.js", encoding="utf-8").read()
+        return json.loads(txt[txt.index("{\"gerado\""):txt.rindex("};")+1])["estacoes"]
+    except Exception:  # noqa
+        return {}
+
+
+def coletar(chave, nome, rio, pm, agora_manaus):
+    if True:
+        pontos = ler_csv(baixar(BASE % pm))
         if len(pontos) < 24:
             raise ValueError("%s: poucas leituras (%d)" % (nome, len(pontos)))
         ultimo_ts, ultimo_cm = pontos[-1]
@@ -97,8 +118,28 @@ def main():
         d = {"nome": nome, "rio": rio, "serie": serie, "ultima": ultimo_ts.strftime("%Y-%m-%dT%H:%M"), "cm": int(round(ultimo_cm))}
         if chave in NOTAS:
             d["nota"] = NOTAS[chave]
-        out[chave] = d
         print("%s: %d pontos horários, última %s = %.2f m" % (nome, len(serie), d["ultima"], ultimo_cm / 100.0))
+        return d
+
+
+def main():
+    agora_manaus = datetime.datetime.utcnow() - datetime.timedelta(hours=4)
+    anterior = dados_anteriores()
+    out = OrderedDict()
+    falhas = []
+    for chave, (nome, rio, pm) in ESTACOES.items():
+        try:
+            out[chave] = coletar(chave, nome, rio, pm, agora_manaus)
+        except Exception as exc:  # noqa
+            # Uma estação com problema não derruba as outras: mantém a última série boa
+            # (a tela marca ⚠ quando a medição fica velha). Se não houver série boa, falha.
+            if chave not in anterior:
+                raise
+            out[chave] = anterior[chave]
+            falhas.append(nome)
+            print("::warning::%s: falhou (%s); mantida a última série gravada" % (nome, exc))
+    if len(falhas) > len(ESTACOES) // 2:
+        raise RuntimeError("falhou em %d de %d estações: %s" % (len(falhas), len(ESTACOES), ", ".join(falhas)))
 
     corpo = ("// Dados do SACE/SGB (sace.sgb.gov.br): gerado automaticamente por scripts/sace.py\n"
              "// Não editar manualmente. Horário de Manaus. Gerado em %s\n"
