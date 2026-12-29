@@ -2362,7 +2362,7 @@
             const msg = { set textContent(v) { Array.prototype.forEach.call(document.querySelectorAll(".story-msg"), function (e) { e.textContent = v; }); } };
             if (!btn) return;
             const logo = new Image(); let logoOk = false;
-            logo.onload = function () { logoOk = true; }; logo.src = "furia-logo.png";
+            logo.onload = function () { logoOk = true; }; logo.src = "furia-logo.png?v=2";
             const fmtM = function (cm) { return (cm / 100).toFixed(2).replace(".", ",") + " m"; };
             function ajusta(ctx, txt, max, px, peso) { // reduz a fonte até caber, sem esticar o texto
                 let f = px; ctx.font = peso + " " + f + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
