@@ -2380,12 +2380,6 @@
                     const o = document.createElement("canvas"); o.width = lw; o.height = lh; const ox = o.getContext("2d");
                     ox.drawImage(logo, 0, 0, lw, lh);
                     // suaviza as bordas (degradês nos 4 lados) sem usar filtros que o Safari não tem
-                    ox.globalCompositeOperation = "destination-out";
-                    const m = 34;
-                    [[0, 0, m, 0, 0, 0, m, lh], [lw, 0, lw - m, 0, lw - m, 0, m, lh], [0, 0, 0, m, 0, 0, lw, m], [0, lh, 0, lh - m, 0, lh - m, lw, m]].forEach(function (d) {
-                        const gr = ox.createLinearGradient(d[0], d[1], d[2], d[3]); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-                        ox.fillStyle = gr; ox.fillRect(d[4], d[5], d[6], d[7]);
-                    });
                     x.drawImage(o, (W - lw) / 2, 150 + (470 - lh) / 2);
                 }
                 x.textAlign = "center";
@@ -2458,12 +2452,7 @@
                 const esc = Math.min(boxW / logo.naturalWidth, boxH / logo.naturalHeight), lw = Math.round(logo.naturalWidth * esc), lh = Math.round(logo.naturalHeight * esc);
                 y += (boxH - lh) / 2;
                 const o = document.createElement("canvas"); o.width = lw; o.height = lh; const ox = o.getContext("2d");
-                ox.drawImage(logo, 0, 0, lw, lh); ox.globalCompositeOperation = "destination-out";
-                const m = 28;
-                [[0, 0, m, 0, 0, 0, m, lh], [lw, 0, lw - m, 0, lw - m, 0, m, lh], [0, 0, 0, m, 0, 0, lw, m], [0, lh, 0, lh - m, 0, lh - m, lw, m]].forEach(function (d) {
-                    const gr = ox.createLinearGradient(d[0], d[1], d[2], d[3]); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-                    ox.fillStyle = gr; ox.fillRect(d[4], d[5], d[6], d[7]);
-                });
+                ox.drawImage(logo, 0, 0, lw, lh);
                 x.drawImage(o, (W - lw) / 2, y);
             }
             function desenharManaus() {
