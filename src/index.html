@@ -2376,7 +2376,7 @@
                 x.textBaseline = "alphabetic";
                 // logo (proporção original, bordas suavizadas)
                 if (logoOk) {
-                    const lh = 520, lw = Math.round(logo.naturalWidth * lh / logo.naturalHeight);
+                    const esc = Math.min(900 / logo.naturalWidth, 470 / logo.naturalHeight), lw = Math.round(logo.naturalWidth * esc), lh = Math.round(logo.naturalHeight * esc);
                     const o = document.createElement("canvas"); o.width = lw; o.height = lh; const ox = o.getContext("2d");
                     ox.drawImage(logo, 0, 0, lw, lh);
                     // suaviza as bordas (degradês nos 4 lados) sem usar filtros que o Safari não tem
@@ -2386,7 +2386,7 @@
                         const gr = ox.createLinearGradient(d[0], d[1], d[2], d[3]); gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
                         ox.fillStyle = gr; ox.fillRect(d[4], d[5], d[6], d[7]);
                     });
-                    x.drawImage(o, (W - lw) / 2, 150);
+                    x.drawImage(o, (W - lw) / 2, 150 + (470 - lh) / 2);
                 }
                 x.textAlign = "center";
                 x.fillStyle = "#ffffff"; ajusta(x, "NÍVEL DOS RIOS", 900, 64, "800"); x.fillText("NÍVEL DOS RIOS", W / 2, 745);
@@ -2453,9 +2453,10 @@
             const cmTxt = function (m) { const v = Math.round(m * 100); return (v > 0 ? "+" : "") + v + " cm"; };
             const mTxt = function (m) { return (m > 0 ? "+" : "") + m.toFixed(2).replace(".", ",") + " m"; };
             const dd2 = function (n) { return String(n).padStart(2, "0"); };
-            function logoTopo(x, W, lh, y) {
+            function logoTopo(x, W, boxW, boxH, y) {
                 if (!logoOk) return;
-                const lw = Math.round(logo.naturalWidth * lh / logo.naturalHeight);
+                const esc = Math.min(boxW / logo.naturalWidth, boxH / logo.naturalHeight), lw = Math.round(logo.naturalWidth * esc), lh = Math.round(logo.naturalHeight * esc);
+                y += (boxH - lh) / 2;
                 const o = document.createElement("canvas"); o.width = lw; o.height = lh; const ox = o.getContext("2d");
                 ox.drawImage(logo, 0, 0, lw, lh); ox.globalCompositeOperation = "destination-out";
                 const m = 28;
@@ -2471,7 +2472,7 @@
                 const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a1929"); g.addColorStop(0.5, "#0f2a47"); g.addColorStop(1, "#0a1929");
                 x.fillStyle = g; x.fillRect(0, 0, W, H);
                 const F = function (peso, px) { x.font = peso + " " + px + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; };
-                logoTopo(x, W, 340, 110);
+                logoTopo(x, W, 700, 360, 110);
                 x.textAlign = "center";
                 x.fillStyle = "#fff"; F("800", 62); x.fillText("MANAUS EM NÚMEROS", W / 2, 525);
                 x.fillStyle = "#00d4ff"; F("600", 30); x.fillText("Porto de Manaus · dado de " + dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + ultimo.ano, W / 2, 568);
