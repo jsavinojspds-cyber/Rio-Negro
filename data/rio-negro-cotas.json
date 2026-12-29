@@ -3,7 +3,7 @@
     "fonte": "Porto de Manaus",
     "url_original": "https://portodemanaus.com.br/nivel-do-rio-negro/",
     "unidade": "metros",
-    "ultima_atualizacao": "2026-12-28 08:00",
+    "ultima_atualizacao": "2026-12-29 08:00",
     "meses_totais": 37
   },
   "dados": {
@@ -1202,7 +1202,8 @@
       18.54,
       18.66,
       18.78,
-      18.89
+      18.89,
+      19.02
     ]
   }
 }
