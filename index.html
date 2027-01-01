@@ -868,7 +868,7 @@
             </div>
             <div class="kpi-card">
                 <div class="kpi-icon">📉</div>
-                <div class="kpi-label">Vazante Mínima 2025</div>
+                <div class="kpi-label" id="kpi-min-label">Vazante Mínima 2025</div>
                 <div class="kpi-value" id="kpi-min-2025">— m</div>
                 <div class="kpi-meta" id="kpi-min-2025-data">—</div>
                 <span class="kpi-trend trend-down">Mínimo do ano</span>
@@ -882,9 +882,6 @@
                     <div class="section-title">Série Temporal Completa</div>
                     <div class="filter-group">
                         <button class="filter-btn active" data-period="all">Tudo</button>
-                        <button class="filter-btn" data-period="2024">2024</button>
-                        <button class="filter-btn" data-period="2025">2025</button>
-                        <button class="filter-btn" data-period="2026">2026</button>
                     </div>
                 </div>
                 <div class="chart-container chart-container-tall">
@@ -918,10 +915,7 @@
             <div class="section-header">
                 <div class="section-title">Comparação Anual · Mesma Janela do Ano</div>
                 <div class="filter-group">
-                    <button class="filter-btn active" data-year-filter="all">2024 · 2025 · 2026</button>
-                    <button class="filter-btn" data-year-filter="2425">2024 vs 2025</button>
-                    <button class="filter-btn" data-year-filter="2526">2025 vs 2026</button>
-                    <button class="filter-btn" data-year-filter="2426">2024 vs 2026</button>
+                    <button class="filter-btn active" data-year-filter="all">Todos os anos</button>
                 </div>
             </div>
             <div id="comparacao-diferenca" style="margin: 0 0 10px 0; font-size: 0.95em; font-weight: 600;"></div>
@@ -963,7 +957,7 @@
         <!-- HEATMAP DIÁRIO POR MÊS -->
         <div class="section">
             <div class="section-header">
-                <div class="section-title">Heatmap Diário · <span id="mes-titulo">Junho</span> · 2024 vs 2025 vs 2026</div>
+                <div class="section-title">Heatmap Diário · <span id="mes-titulo">Junho</span> · <span id="mes-anos-titulo">2024 a 2026</span></div>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <select class="selector" id="mes-select">
                         <option value="01">Janeiro</option>
@@ -993,9 +987,6 @@
                 <div class="section-header">
                     <div class="section-title">Resumo Mensal</div>
                     <select class="selector" id="year-select">
-                        <option value="2024">2024</option>
-                        <option value="2025">2025</option>
-                        <option value="2026" selected>2026</option>
                     </select>
                 </div>
                 <table class="data-table">
@@ -1074,7 +1065,7 @@
                 <div class="kpi-grid" id="mn-cards"></div>
                 <div id="mn-comparacao" style="margin-bottom:14px;"></div>
                 <div id="mn-projecao" style="margin-bottom:18px;"></div>
-                <div class="section-title" style="margin:6px 0 10px;font-size:1.05em;">Últimos 60 dias: 3 anos lado a lado</div>
+                <div class="section-title" style="margin:6px 0 10px;font-size:1.05em;">Últimos 60 dias: <span id="mn-anos-txt">anos lado a lado</span></div>
                 <div class="chart-container"><canvas id="chartManaus60"></canvas></div>
                 <div id="mn-extremos" style="margin-top:12px;font-size:0.85em;color:var(--text-secondary);"></div>
                 <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -1221,7 +1212,11 @@
         
         const dadosAnoCorrente = flatSeries.filter(p => p.ano === ultimo.ano);
         const picoAno = dadosAnoCorrente.reduce((max, p) => p.cota > max.cota ? p : max, dadosAnoCorrente[0]);
-        const dados2025 = flatSeries.filter(p => p.ano === 2025);
+        // Anos comparados: sempre de 2024 até o ano da última leitura (vira 2027 sozinho)
+        const ANO_INICIAL = 2024;
+        const ANOS = [];
+        for (let a = ANO_INICIAL; a <= ultimo.ano; a++) ANOS.push(a);
+        const dados2025 = flatSeries.filter(p => p.ano === ultimo.ano - 1);
         const minAno2025 = dados2025.length ? dados2025.reduce((min, p) => p.cota < min.cota ? p : min, dados2025[0]) : null;
         
         function renderKPIs() {
@@ -1258,19 +1253,17 @@
             document.getElementById('kpi-min-hist-data').textContent = `${mesesNomes[minHist.mes-1]}/${minHist.ano}`;
             document.getElementById('kpi-amplitude').textContent = (picoHist.cota - minHist.cota).toFixed(2) + ' m';
             if (minAno2025) {
+                document.getElementById('kpi-min-label').textContent = 'Vazante Mínima ' + minAno2025.ano;
                 document.getElementById('kpi-min-2025').textContent = minAno2025.cota.toFixed(2) + ' m';
                 document.getElementById('kpi-min-2025-data').textContent = `${mesesNomes[minAno2025.mes-1]}/${minAno2025.ano}`;
             }
-            const cotaVs2025 = buscarMesmoDia(ultimo.ano - 1, ultimo.mes, ultimo.dia);
-            const cotaVs2024 = buscarMesmoDia(ultimo.ano - 2, ultimo.mes, ultimo.dia);
             let vsAnosHtml = '';
-            if (cotaVs2025 !== null) {
-                const dVs25 = (ultimo.cota - cotaVs2025);
-                vsAnosHtml += `vs 2025: ${dVs25 >= 0 ? '+' : ''}${dVs25.toFixed(2)}m &nbsp; `;
-            }
-            if (cotaVs2024 !== null) {
-                const dVs24 = (ultimo.cota - cotaVs2024);
-                vsAnosHtml += `vs 2024: ${dVs24 >= 0 ? '+' : ''}${dVs24.toFixed(2)}m`;
+            for (let a = ultimo.ano - 1; a >= ANO_INICIAL; a--) {
+                const cotaVs = buscarMesmoDia(a, ultimo.mes, ultimo.dia);
+                if (cotaVs !== null) {
+                    const dVs = (ultimo.cota - cotaVs);
+                    vsAnosHtml += `vs ${a}: ${dVs >= 0 ? '+' : ''}${dVs.toFixed(2)}m &nbsp; `;
+                }
             }
             document.getElementById('kpi-atual-vs-anos').innerHTML = vsAnosHtml || '—';
             
@@ -1295,10 +1288,8 @@
             document.getElementById('gauge-water').style.height = pct + '%';
             document.getElementById('gauge-current').textContent = ultimo.cota.toFixed(2) + 'm';
             
-            const cotaAnoAnt = buscarMesmoDia(ultimo.ano - 1, ultimo.mes, ultimo.dia);
-            const cotaDoisAnosAnt = buscarMesmoDia(ultimo.ano - 2, ultimo.mes, ultimo.dia);
-            const diffAnoAnt = cotaAnoAnt !== null ? (ultimo.cota - cotaAnoAnt) * 100 : null;
-            const diffDoisAnosAnt = cotaDoisAnosAnt !== null ? (ultimo.cota - cotaDoisAnosAnt) * 100 : null;
+            const difsAnos = [];
+            for (let a = ultimo.ano - 1; a >= ANO_INICIAL; a--) { const cv = buscarMesmoDia(a, ultimo.mes, ultimo.dia); if (cv !== null) difsAnos.push({ ano: a, cm: (ultimo.cota - cv) * 100 }); }
             
             // --- Header / Footer ---
             document.getElementById('header-data').textContent = (typeof ultimaAtualizacao !== 'undefined') ? (() => { const [dp, hp] = ultimaAtualizacao.split(' '); const [ay, am, ad] = dp.split('-'); return `${ad}/${mesesNomes[parseInt(am)-1]}/${ay} às ${hp}`; })() : dataFormatadaBarra;
@@ -1316,11 +1307,9 @@
                 insightTitulo = '📊 Nível estável';
                 insightTexto = `Cota atual (${ultimo.cota.toFixed(2)}m) está estável nos últimos 7 dias — possível pico ou fundo do ciclo.`;
             }
-            if (diffAnoAnt !== null) {
-                insightTexto += ` Está ${diffAnoAnt >= 0 ? diffAnoAnt.toFixed(0)+'cm acima' : Math.abs(diffAnoAnt).toFixed(0)+'cm abaixo'} do mesmo dia em ${ultimo.ano-1}`;
-                insightTexto += diffDoisAnosAnt !== null
-                    ? ` e ${diffDoisAnosAnt >= 0 ? diffDoisAnosAnt.toFixed(0)+'cm acima' : Math.abs(diffDoisAnosAnt).toFixed(0)+'cm abaixo'} de ${ultimo.ano-2}.`
-                    : '.';
+            if (difsAnos.length) {
+                const fr = (d) => d.cm >= 0 ? d.cm.toFixed(0) + 'cm acima' : Math.abs(d.cm).toFixed(0) + 'cm abaixo';
+                insightTexto += ' Está ' + difsAnos.map((d, k) => fr(d) + (k === 0 ? ' do mesmo dia em ' : ' de ') + d.ano).join(', ').replace(/, ([^,]*)$/, ' e $1') + '.';
             }
             document.getElementById('insight-dinamico-titulo').textContent = insightTitulo;
             // Ritmo do rio (cm/dia) e aceleração
@@ -1465,6 +1454,41 @@
         }
         criarChartSerie();
         
+        // Cores por ano: o ano atual é sempre ciano; os anteriores têm cor fixa para não mudar de um ano para o outro
+        const COR_ANO_VG = { 2024: '#90caf9', 2025: '#42a5f5', 2026: '#ff9800' };
+        const corAnoVG = (a) => a === ultimo.ano ? '#00d4ff' : (COR_ANO_VG[a] || '#ba68c8');
+
+        // Manaus em números (aba e stories): cores e traços fixos por ano; ano atual em ciano, linha cheia
+        const COR_ANO_MN = { 2024: '#66b2ff', 2025: '#ff9800', 2026: '#ba68c8' };
+        const TRACO_ANO_MN = { 2024: [2, 6], 2025: [8, 6], 2026: [14, 4, 2, 4] };
+        const corAnoMN = (a) => a === ultimo.ano ? '#00d4ff' : (COR_ANO_MN[a] || '#a5d6a7');
+        const tracoAnoMN = (a) => a === ultimo.ano ? [] : (TRACO_ANO_MN[a] || [4, 4]);
+        const anosAnteriores = () => { const r = []; for (let a = ultimo.ano - 1; a >= ANO_INICIAL; a--) r.push(a); return r; };
+
+        // Botões de ano gerados de 2024 até o ano atual (não precisam de edição na virada do ano)
+        (function montarBotoesAnos() {
+            const btnTudo = document.querySelector('[data-period="all"]');
+            if (btnTudo) ANOS.forEach(a => {
+                const b = document.createElement('button'); b.className = 'filter-btn'; b.dataset.period = String(a); b.textContent = a;
+                btnTudo.parentNode.appendChild(b);
+            });
+            const btnAll = document.querySelector('[data-year-filter="all"]');
+            if (btnAll) {
+                btnAll.textContent = ANOS.length > 1 ? ANOS[0] + ' a ' + ANOS[ANOS.length - 1] : String(ANOS[0]);
+                const pares = [];
+                for (let i = 0; i + 1 < ANOS.length; i++) pares.push([ANOS[i], ANOS[i + 1]]);
+                if (ANOS.length > 2) pares.push([ANOS[0], ANOS[ANOS.length - 1]]);
+                pares.forEach(pr => {
+                    const b = document.createElement('button'); b.className = 'filter-btn'; b.dataset.yearFilter = pr[0] + '-' + pr[1]; b.textContent = pr[0] + ' vs ' + pr[1];
+                    btnAll.parentNode.appendChild(b);
+                });
+            }
+            const sel = document.getElementById('year-select');
+            if (sel) ANOS.forEach(a => { const o = document.createElement('option'); o.value = String(a); o.textContent = a; if (a === ultimo.ano) o.selected = true; sel.appendChild(o); });
+            const tt = document.getElementById('mes-anos-titulo');
+            if (tt) tt.textContent = ANOS.length > 1 ? ANOS.join(' vs ') : String(ANOS[0]);
+        })();
+
         // ============= COMPARAÇÃO ANUAL =============
         let chartComparacao;
         function criarComparacao(filtro = 'all') {
@@ -1483,56 +1507,30 @@
                 return arr;
             };
             
-            const d2024 = buildYear('2024');
-            const d2025 = buildYear('2025');
-            const d2026 = buildYear('2026');
-            const maxLen = Math.max(d2024.length, d2025.length, d2026.length);
+            const serie = {};
+            ANOS.forEach(a => { serie[a] = buildYear(String(a)); });
+            const par = /^(\d{4})-(\d{4})$/.exec(filtro);
+            const anosSel = par ? [parseInt(par[1], 10), parseInt(par[2], 10)] : ANOS;
+            const maxLen = Math.max.apply(null, ANOS.map(a => serie[a].length));
             const labels = Array.from({length: maxLen}, (_, i) => {
                 // Aproxima dia/mês
                 const dayOfYear = i + 1;
                 const date = new Date(2024, 0, dayOfYear);
                 return `${String(date.getDate()).padStart(2,'0')}/${mesesNomes[date.getMonth()]}`;
             });
-            
-            const datasets = [];
-            if (filtro === 'all' || filtro === '2425' || filtro === '2426') {
-                datasets.push({
-                    label: '2024',
-                    data: d2024,
-                    borderColor: '#90caf9',
-                    backgroundColor: 'transparent',
-                    borderWidth: 2,
-                    tension: 0.4,
-                    pointRadius: 0,
-                });
-            }
-            if (filtro === 'all' || filtro === '2425' || filtro === '2526') {
-                datasets.push({
-                    label: '2025',
-                    data: d2025,
-                    borderColor: '#42a5f5',
-                    backgroundColor: 'transparent',
-                    borderWidth: 2,
-                    tension: 0.4,
-                    pointRadius: 0,
-                });
-            }
-            if (filtro === 'all' || filtro === '2526' || filtro === '2426') {
-                datasets.push({
-                    label: '2026',
-                    data: d2026,
-                    borderColor: '#00d4ff',
-                    backgroundColor: 'transparent',
-                    borderWidth: 2.5,
-                    tension: 0.4,
-                    pointRadius: 0,
-                    borderDash: filtro === 'all' ? [] : [],
-                });
-            }
-            
+
+            const datasets = anosSel.map(a => ({
+                label: String(a),
+                data: serie[a],
+                borderColor: corAnoVG(a),
+                backgroundColor: 'transparent',
+                borderWidth: a === ultimo.ano ? 2.5 : 2,
+                tension: 0.4,
+                pointRadius: 0,
+            }));
+
             // Diferença ano contra ano (só quando há dois anos selecionados)
-            const paresDif = { "2425": [d2024, d2025, "2024", "2025"], "2526": [d2025, d2026, "2025", "2026"], "2426": [d2024, d2026, "2024", "2026"] };
-            const parDif = paresDif[filtro];
+            const parDif = par ? [serie[anosSel[0]], serie[anosSel[1]], String(anosSel[0]), String(anosSel[1])] : null;
             const elDif = document.getElementById("comparacao-diferenca");
             if (elDif) {
                 let ultDif = -1;
@@ -1711,7 +1709,7 @@
                 const muda = Math.round(100 * l.ks.length / l.total);
                 html += "<br>• " + l.nome + " <strong>" + l.acao + "</strong>: " + fmtDM(hoje + Math.round(quant(l.ks, 0.1))) + " · <strong>" + fmtDM(hoje + Math.round(l.med)) + "</strong> · " + fmtDM(hoje + Math.round(quant(l.ks, 0.9))) + (muda < 95 ? " <span style='opacity:0.7'>(muda em " + muda + "% dos anos)</span>" : "");
             });
-            html += "<br><span style='opacity:0.6;font-size:0.85em;'>Base: série oficial da ANA/SGB, estação 14990000 Manaus (1902-2014), mais 2024-2026 do app. O período 2015-2023 é estimado a partir da estação de Manacapuru (erro típico de uns 40 cm). A projeção repete a variação que o rio teve em anos parecidos: é referência de época, não garantia.</span>";
+            html += "<br><span style='opacity:0.6;font-size:0.85em;'>Base: série oficial da ANA/SGB, estação 14990000 Manaus (1902-2014), mais " + ANOS[0] + "-" + ultimo.ano + " do app. O período 2015-2023 é estimado a partir da estação de Manacapuru (erro típico de uns 40 cm). A projeção repete a variação que o rio teve em anos parecidos: é referência de época, não garantia.</span>";
             el.innerHTML = html;
         })();
 
@@ -2047,7 +2045,7 @@
             if (rec.length) html += "<br>📍 <strong>Picos recentes (app):</strong> " + rec.join(" · ");
             }
             if (!mostraFundo && !mostraPico) html += "<br>⏳ A previsão do " + (hojeN() < fundoMed ? "fundo aparece a partir de " + U.fmtDM(fundoMed - JAN45) : "pico aparece a partir de " + U.fmtDM(picoMed - JAN45)) + " (45 dias antes do evento típico).";
-            html += "<br><span style='opacity:0.6;font-size:0.85em;'>Base: série oficial da ANA/SGB (estação 14990000, 1902-2014) mais os dados do app (2023-2026); o período 2015-2023 é estimado a partir da estação de Manacapuru (erro típico de uns 40 cm). O clima mudou nas últimas décadas: use como referência de época, não como previsão exata.</span>";
+            html += "<br><span style='opacity:0.6;font-size:0.85em;'>Base: série oficial da ANA/SGB (estação 14990000, 1902-2014) mais os dados do app (2023-" + ultimo.ano + "); o período 2015-2023 é estimado a partir da estação de Manacapuru (erro típico de uns 40 cm). O clima mudou nas últimas décadas: use como referência de época, não como previsão exata.</span>";
             el.innerHTML = html;
 
             // ---- Resposta direta (topo da aba Visão geral): seca ou cheia, janela de 45 dias ----
@@ -2144,7 +2142,7 @@
                 if (!porAno[partes[0]]) porAno[partes[0]] = {};
                 porAno[partes[0]][parseInt(partes[1], 10)] = dados[k];
             });
-            const anosCal = Object.keys(porAno).filter(a => Object.keys(porAno[a]).length >= 6).sort();
+            const anosCal = Object.keys(porAno).filter(a => Object.keys(porAno[a]).length >= 6 || a === String(ultimo.ano)).sort();
             if (!anosCal.length || !lista.length) return;
             function renderCal(ano) {
                 let h = "<table style=\"width:100%;border-collapse:separate;border-spacing:2px;font-size:0.8em;\"><thead><tr><th style=\"text-align:left;padding:4px 6px;\">Passeio</th>";
@@ -2287,7 +2285,7 @@
                     { label: "90% dos anos ficam abaixo", data: p90, borderColor: "rgba(255,255,255,0)", backgroundColor: "rgba(255,255,255,0.10)", pointRadius: 0, fill: "+1" },
                     { label: "10% dos anos ficam abaixo", data: p10, borderColor: "rgba(255,255,255,0)", pointRadius: 0, fill: false },
                     { label: "Mediana", data: p50, borderColor: "#b0bec5", borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: false },
-                    anoLinha(AUL - 2, "#66b2ff"), anoLinha(AUL - 1, "#ff9800"), anoLinha(AUL, "#00d4ff")
+                    ...ANOS.map(function (y) { return anoLinha(y, corAnoMN(y)); })
                 ] },
                 options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, plugins: { legend: { labels: { color: "#b0bec5", filter: function (it) { return it.datasetIndex !== 1; } } }, tooltip: { callbacks: { label: function (c) { return c.parsed.y === null ? null : c.dataset.label + ": " + c.parsed.y.toFixed(2) + " m"; } } } },
                     scales: { x: { ticks: { color: "#78909c", maxTicksLimit: 12 }, grid: { color: "rgba(255,255,255,0.05)" } }, y: { ticks: { color: "#78909c", callback: function (v) { return v + " m"; } }, grid: { color: "rgba(255,255,255,0.05)" } } } }
@@ -2461,18 +2459,18 @@
                 const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0a1929"); g.addColorStop(0.5, "#0f2a47"); g.addColorStop(1, "#0a1929");
                 x.fillStyle = g; x.fillRect(0, 0, W, H);
                 const F = function (peso, px) { x.font = peso + " " + px + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif"; };
-                logoTopo(x, W, 700, 360, 110);
+                logoTopo(x, W, 650, 320, 100);
                 x.textAlign = "center";
-                x.fillStyle = "#fff"; F("800", 62); x.fillText("MANAUS EM NÚMEROS", W / 2, 525);
-                x.fillStyle = "#00d4ff"; F("600", 30); x.fillText("Porto de Manaus · dado de " + dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + ultimo.ano, W / 2, 568);
+                x.fillStyle = "#fff"; F("800", 62); x.fillText("MANAUS EM NÚMEROS", W / 2, 495);
+                x.fillStyle = "#00d4ff"; F("600", 30); x.fillText("Porto de Manaus · dado de " + dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + ultimo.ano, W / 2, 538);
                 // números
                 const dif7 = seteDiasAtras ? ultimo.cota - seteDiasAtras.cota : null;
                 const fase = dif7 === null ? "—" : dif7 >= 0.15 ? "Enchente" : dif7 <= -0.15 ? "Vazante" : "Estável";
                 const cor = fase === "Enchente" ? "#4caf50" : fase === "Vazante" ? "#f44336" : "#ff9800";
                 const seta = fase === "Enchente" ? "▲ " : fase === "Vazante" ? "▼ " : "● ";
-                x.fillStyle = "#fff"; F("800", 150); x.fillText(fmtM(ultimo.cota * 100), W / 2, 725);
+                x.fillStyle = "#fff"; F("800", 150); x.fillText(fmtM(ultimo.cota * 100), W / 2, 695);
                 x.fillStyle = cor; F("700", 38);
-                x.fillText(seta + fase + (penultimo ? " · " + cmTxt(ultimo.cota - penultimo.cota) + " em 24h" : ""), W / 2, 785);
+                x.fillText(seta + fase + (penultimo ? " · " + cmTxt(ultimo.cota - penultimo.cota) + " em 24h" : ""), W / 2, 755);
                 // sequência de dias na mesma direção
                 let seq = 0, dir = 0;
                 for (let i = flatSeries.length - 1; i > 0; i--) {
@@ -2485,75 +2483,87 @@
                 const cards = [
                     ["7 DIAS", dif7 === null ? "—" : cmTxt(dif7), dif7 === null ? "" : "média " + cmTxt(dif7 / 7) + "/dia"],
                     ["SEQUÊNCIA", seq ? seq + (seq === 1 ? " dia" : " dias") : "—", seq ? (dir > 0 ? "subindo seguidos" : "baixando seguidos") : "sem variação"],
-                    ["PICO DO ANO", fmtM(picoAno.cota * 100), "em " + dd2(picoAno.dia) + "/" + dd2(picoAno.mes)]
+                    ["PICO DE " + ultimo.ano, fmtM(picoAno.cota * 100), "em " + dd2(picoAno.dia) + "/" + dd2(picoAno.mes) + (ultimo.mes < 7 ? " · até agora" : "")]
                 ];
                 const cw = Math.floor((W - 100 - 40) / 3);
                 cards.forEach(function (cd, i) {
-                    const cx = 50 + i * (cw + 20), cy = 830;
+                    const cx = 50 + i * (cw + 20), cy = 800;
                     x.fillStyle = "rgba(255,255,255,0.07)"; x.fillRect(cx, cy, cw, 160);
                     x.textAlign = "center"; const mid = cx + cw / 2;
                     x.fillStyle = "#90a4ae"; F("700", 22); x.fillText(cd[0], mid, cy + 38);
                     x.fillStyle = "#fff"; ajusta(x, cd[1], cw - 24, 44, "800"); x.fillText(cd[1], mid, cy + 93);
                     x.fillStyle = "#90a4ae"; ajusta(x, cd[2], cw - 24, 22, "400"); x.fillText(cd[2], mid, cy + 133);
                 });
-                // mesmo dia em anos anteriores
-                x.textAlign = "left"; x.fillStyle = "#00d4ff"; F("800", 28); x.fillText("MESMO DIA EM ANOS ANTERIORES", 54, 1045);
-                let yy = 1050; const comp = [];
-                [1, 2].forEach(function (k) { const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) comp.push([ultimo.ano - k, v]); });
+                // mesmo dia em todos os anos anteriores (desde 2024)
+                const comp = [];
+                anosAnteriores().forEach(function (ya) { const v = buscarMesmoDia(ya, ultimo.mes, ultimo.dia); if (v !== null) comp.push([ya, v]); });
+                const rowH = comp.length > 3 ? 54 : 60;
+                let yy = 1015;
+                x.textAlign = "left"; x.fillStyle = "#00d4ff"; F("800", 28); x.fillText("MESMO DIA EM ANOS ANTERIORES", 54, yy);
+                yy += 8;
                 comp.forEach(function (cp) {
-                    x.fillStyle = "rgba(255,255,255,0.05)"; x.fillRect(50, yy + 10, W - 100, 62);
-                    x.textAlign = "left"; x.fillStyle = "#fff"; F("700", 34); x.fillText(dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + cp[0], 80, yy + 52);
-                    x.textAlign = "right"; F("700", 34); x.fillText(fmtM(cp[1] * 100), 640, yy + 52);
+                    x.fillStyle = "rgba(255,255,255,0.05)"; x.fillRect(50, yy + 8, W - 100, rowH - 8);
+                    const ty = yy + 8 + (rowH - 8) / 2 + 12;
+                    x.textAlign = "left"; x.fillStyle = "#fff"; F("700", 32); x.fillText(dd2(ultimo.dia) + "/" + dd2(ultimo.mes) + "/" + cp[0], 80, ty);
+                    x.textAlign = "right"; F("700", 32); x.fillText(fmtM(cp[1] * 100), 640, ty);
                     const df = ultimo.cota - cp[1];
-                    x.fillStyle = "#00d4ff"; F("700", 34); x.fillText(mTxt(df) + (df >= 0 ? " acima" : " abaixo"), 1010, yy + 52);
-                    yy += 66;
+                    x.fillStyle = "#00d4ff"; F("700", 32); x.fillText(mTxt(df) + (df >= 0 ? " acima" : " abaixo"), 1010, ty);
+                    yy += rowH;
                 });
+                yy += 18;
                 // projeção simples: mantém a variação média dos últimos 7 dias pelos próximos 7 dias
                 if (dif7 !== null) {
                     const dtp = new Date((dnum(ultimo.ano, ultimo.mes, ultimo.dia) + 7) * 864e5);
-                    x.fillStyle = "rgba(255,183,77,0.10)"; x.fillRect(50, 1198, W - 100, 82);
-                    x.fillStyle = "#ffb74d"; x.fillRect(50, 1198, 8, 82);
+                    x.fillStyle = "rgba(255,183,77,0.10)"; x.fillRect(50, yy, W - 100, 82);
+                    x.fillStyle = "#ffb74d"; x.fillRect(50, yy, 8, 82);
                     x.textAlign = "center"; F("700", 31);
-                    x.fillText("Projeção: ~" + fmtM((ultimo.cota + dif7) * 100) + " em " + dd2(dtp.getUTCDate()) + "/" + dd2(dtp.getUTCMonth() + 1), W / 2, 1238);
+                    x.fillText("Projeção: ~" + fmtM((ultimo.cota + dif7) * 100) + " em " + dd2(dtp.getUTCDate()) + "/" + dd2(dtp.getUTCMonth() + 1), W / 2, yy + 40);
                     x.fillStyle = "#b0bec5"; ajusta(x, "se mantiver o ritmo dos últimos 7 dias · estimativa simples, não é previsão oficial", 940, 22, "400");
-                    x.fillText("se mantiver o ritmo dos últimos 7 dias · estimativa simples, não é previsão oficial", W / 2, 1267);
+                    x.fillText("se mantiver o ritmo dos últimos 7 dias · estimativa simples, não é previsão oficial", W / 2, yy + 69);
+                    yy += 82;
                 }
-                // gráfico: 60 dias × mesmo período dos 2 anos anteriores
-                const N = 60, gx = 90, gw = W - 180, gy = 1352, gh = 205, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia);
-                const atu = [], ant = [], ant2 = [];
+                // gráfico: 60 dias, ano atual × todos os anos anteriores desde 2024
+                const N = 60, gx = 90, gw = W - 180, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia);
+                const gy = yy + 76, gh = Math.max(110, Math.min(190, 1560 - gy));
+                const anosG = anosAnteriores().reverse().concat([ultimo.ano]), ser = {};
+                anosG.forEach(function (a) { ser[a] = []; });
                 for (let k = N - 1; k >= 0; k--) {
-                    const dt = new Date((base - k) * 864e5), a = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
-                    atu.push(valorEm(a, m, d)); ant.push(valorEm(a - 1, m, d)); ant2.push(valorEm(a - 2, m, d));
+                    const dt = new Date((base - k) * 864e5), a0 = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+                    anosG.forEach(function (a) { ser[a].push(valorEm(a0 - (ultimo.ano - a), m, d)); });
                 }
-                const todos = atu.concat(ant, ant2).filter(function (v) { return v !== null; });
+                const todos = []; anosG.forEach(function (a) { ser[a].forEach(function (v) { if (v !== null) todos.push(v); }); });
                 if (todos.length) {
                     const mn = Math.min.apply(null, todos), mx = Math.max.apply(null, todos), r = (mx - mn) || 1;
                     const px = function (i) { return gx + i * gw / (N - 1); }, py = function (v) { return gy + gh - (v - mn) * gh / r; };
                     x.fillStyle = "#00d4ff"; F("800", 28); x.textAlign = "left"; x.fillText("ÚLTIMOS 60 DIAS", 54, gy - 24);
-                    x.strokeStyle = "rgba(255,255,255,0.12)"; x.lineWidth = 1; x.beginPath(); x.moveTo(gx, gy + gh); x.lineTo(gx + gw, gy + gh); x.stroke();
+                    x.strokeStyle = "rgba(255,255,255,0.12)"; x.lineWidth = 1; x.setLineDash([]); x.beginPath(); x.moveTo(gx, gy + gh); x.lineTo(gx + gw, gy + gh); x.stroke();
                     const linha = function (arr, cor, larg, trac) {
                         x.strokeStyle = cor; x.lineWidth = larg; x.setLineDash(trac); x.beginPath(); let ini = true;
                         arr.forEach(function (v, i) { if (v === null) { ini = true; return; } if (ini) { x.moveTo(px(i), py(v)); ini = false; } else x.lineTo(px(i), py(v)); });
                         x.stroke(); x.setLineDash([]);
                     };
-                    if (ant2.some(function (v) { return v !== null; })) linha(ant2, "#66b2ff", 4, [3, 9]);
-                    if (ant.some(function (v) { return v !== null; })) linha(ant, "#ff9800", 4, [14, 10]);
-                    linha(atu, "#00d4ff", 6, []);
-                    x.fillStyle = "#90a4ae"; F("400", 22); x.textAlign = "left"; x.fillText(fmtM(mx * 100), 54, gy + 8); x.textAlign = "left"; x.fillText(fmtM(mn * 100), 54, gy + gh + 4);
+                    anosG.forEach(function (a) {
+                        if (!ser[a].some(function (v) { return v !== null; })) return;
+                        const tr = tracoAnoMN(a); linha(ser[a], corAnoMN(a), a === ultimo.ano ? 6 : 4, tr.length ? tr.map(function (t) { return t * 1.5; }) : []);
+                    });
+                    x.fillStyle = "#90a4ae"; F("400", 22); x.textAlign = "left"; x.fillText(fmtM(mx * 100), 54, gy + 8); x.fillText(fmtM(mn * 100), 54, gy + gh + 4);
+                    // legenda (do ano atual para os anteriores, da direita para a esquerda)
                     let lx = W - 54; x.textAlign = "right"; F("700", 24);
-                    [[ultimo.ano, "#00d4ff", "—"], [ultimo.ano - 1, "#ff9800", "- -"], [ultimo.ano - 2, "#66b2ff", "···"]].forEach(function (it) {
-                        const t = it[2] + " " + it[0]; x.fillStyle = it[1]; x.fillText(t, lx, gy - 24); lx -= x.measureText(t).width + 26;
+                    anosG.slice().reverse().forEach(function (a) {
+                        if (!ser[a].some(function (v) { return v !== null; })) return;
+                        const t = (a === ultimo.ano ? "—" : a === 2024 ? "···" : "- -") + " " + a; x.fillStyle = corAnoMN(a); x.fillText(t, lx, gy - 24); lx -= x.measureText(t).width + 22;
                     });
                     x.fillStyle = "#90a4ae"; F("400", 22); x.textAlign = "left";
                     const d0 = new Date((base - (N - 1)) * 864e5); x.fillText(dd2(d0.getUTCDate()) + "/" + dd2(d0.getUTCMonth() + 1), gx, gy + gh + 36);
                     x.textAlign = "right"; x.fillText(dd2(ultimo.dia) + "/" + dd2(ultimo.mes), gx + gw, gy + gh + 36);
                 }
                 // extremos da série
+                const ye = gy + gh + 80;
                 x.textAlign = "center"; x.fillStyle = "#b0bec5"; F("400", 25);
                 const txtExt = "Menor da série: " + fmtM(minHist.cota * 100) + " (" + dd2(minHist.mes) + "/" + minHist.ano + ") · Maior: " + fmtM(picoHist.cota * 100) + " (" + dd2(picoHist.mes) + "/" + picoHist.ano + ")";
-                ajusta(x, txtExt, 980, 25, "400"); x.fillText(txtExt, W / 2, 1632);
+                ajusta(x, txtExt, 980, 25, "400"); x.fillText(txtExt, W / 2, ye);
                 x.fillStyle = "#78909c"; ajusta(x, "Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, 980, 22, "400");
-                x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, 1666);
+                x.fillText("Fonte: portodemanaus.com.br · série registrada desde " + dd2(flatSeries[0].mes) + "/" + flatSeries[0].ano, W / 2, ye + 36);
                 return c;
             }
             ["manaus-story-btn", "manaus-story-btn2"].forEach(function (id) {
@@ -2590,10 +2600,10 @@
                 card("Nível atual", fm(ultimo.cota), seta + fase + (penultimo ? " · " + fcm(ultimo.cota - penultimo.cota) + " em 24h" : ""), null).replace("<div class='kpi-meta'>", "<div class='kpi-meta' style='color:" + cor + "'>") +
                 card("Últimos 7 dias", dif7 === null ? "—" : fcm(dif7), dif7 === null ? "" : "média " + fcm(dif7 / 7) + " por dia") +
                 card("Sequência", seq ? seq + (seq === 1 ? " dia" : " dias") : "—", seq ? (dir > 0 ? "subindo seguidos" : "baixando seguidos") : "sem variação") +
-                card("Pico do ano", fm(picoAno.cota), "em " + p2(picoAno.dia) + "/" + p2(picoAno.mes) + "/" + picoAno.ano);
+                card("Pico de " + ultimo.ano, fm(picoAno.cota), "em " + p2(picoAno.dia) + "/" + p2(picoAno.mes) + (ultimo.mes < 7 ? " · até agora" : ""));
             // mesmo dia em anos anteriores
             let tb = "";
-            [1, 2].forEach(function (k) { const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) { const df = ultimo.cota - v; tb += "<tr><td>" + p2(ultimo.dia) + "/" + p2(ultimo.mes) + "/" + (ultimo.ano - k) + "</td><td>" + fm(v) + "</td><td style='color:#00d4ff'>" + fmS(df) + (df >= 0 ? " acima" : " abaixo") + "</td></tr>"; } });
+            anosAnteriores().forEach(function (ya) { const k = ultimo.ano - ya; const v = buscarMesmoDia(ultimo.ano - k, ultimo.mes, ultimo.dia); if (v !== null) { const df = ultimo.cota - v; tb += "<tr><td>" + p2(ultimo.dia) + "/" + p2(ultimo.mes) + "/" + (ultimo.ano - k) + "</td><td>" + fm(v) + "</td><td style='color:#00d4ff'>" + fmS(df) + (df >= 0 ? " acima" : " abaixo") + "</td></tr>"; } });
             q("mn-comparacao").innerHTML = tb ? "<div class='section-title' style='margin:6px 0 8px;font-size:1.05em;'>Mesmo dia em anos anteriores</div><div style='overflow-x:auto;'><table class='data-table'><thead><tr><th>Data</th><th>Nível</th><th>Hoje em relação a esse dia</th></tr></thead><tbody>" + tb + "</tbody></table></div>" : "";
             // projeção simples
             if (dif7 !== null) {
@@ -2603,15 +2613,18 @@
             q("mn-extremos").textContent = "Menor cota da série: " + fm(minHist.cota) + " (" + p2(minHist.mes) + "/" + minHist.ano + ") · Maior: " + fm(picoHist.cota) + " (" + p2(picoHist.mes) + "/" + picoHist.ano + ")";
             // gráfico
             if (window.Chart) {
-                const N = 60, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia), lab = [], s0 = [], s1 = [], s2 = [];
+                const N = 60, base = dnum(ultimo.ano, ultimo.mes, ultimo.dia), lab = [], anosG = anosAnteriores().reverse().concat([ultimo.ano]), ser = {};
+                anosG.forEach(function (a) { ser[a] = []; });
                 for (let k = N - 1; k >= 0; k--) {
-                    const dt = new Date((base - k) * 864e5), a = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
-                    lab.push(p2(d) + "/" + p2(m)); s0.push(val(a, m, d)); s1.push(val(a - 1, m, d)); s2.push(val(a - 2, m, d));
+                    const dt = new Date((base - k) * 864e5), a0 = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+                    lab.push(p2(d) + "/" + p2(m));
+                    anosG.forEach(function (a) { ser[a].push(val(a0 - (ultimo.ano - a), m, d)); });
                 }
+                const ttxt = q("mn-anos-txt"); if (ttxt) ttxt.textContent = anosG.length + " anos lado a lado";
                 const ds = function (rot, arr, cor, larg, tr) { return { label: rot, data: arr, borderColor: cor, borderWidth: larg, borderDash: tr, pointRadius: 0, tension: 0.2, fill: false, spanGaps: false }; };
                 new Chart(q("chartManaus60").getContext("2d"), {
                     type: "line",
-                    data: { labels: lab, datasets: [ds(String(ultimo.ano - 2), s2, "#66b2ff", 2, [2, 6]), ds(String(ultimo.ano - 1), s1, "#ff9800", 2, [8, 6]), ds(String(ultimo.ano), s0, "#00d4ff", 3, [])] },
+                    data: { labels: lab, datasets: anosG.map(function (a) { return ds(String(a), ser[a], corAnoMN(a), a === ultimo.ano ? 3 : 2, tracoAnoMN(a)); }) },
                     options: { responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
                         plugins: { legend: { labels: { color: "#b0bec5" } }, tooltip: { callbacks: { label: function (c) { return c.parsed.y === null ? null : c.dataset.label + ": " + c.parsed.y.toFixed(2).replace(".", ",") + " m"; } } } },
                         scales: { x: { ticks: { color: "#78909c", maxTicksLimit: 8 }, grid: { color: "rgba(255,255,255,0.05)" } }, y: { ticks: { color: "#78909c", callback: function (v) { return v + " m"; } }, grid: { color: "rgba(255,255,255,0.05)" } } } }
@@ -2691,26 +2704,12 @@
             type: 'bar',
             data: {
                 labels: mesesNomes,
-                datasets: [
-                    {
-                        label: '2024',
-                        data: velocidadeMensal('2024'),
-                        backgroundColor: 'rgba(144, 202, 249, 0.7)',
-                        borderRadius: 6,
-                    },
-                    {
-                        label: '2025',
-                        data: velocidadeMensal('2025'),
-                        backgroundColor: 'rgba(66, 165, 245, 0.7)',
-                        borderRadius: 6,
-                    },
-                    {
-                        label: '2026',
-                        data: velocidadeMensal('2026'),
-                        backgroundColor: 'rgba(0, 212, 255, 0.9)',
-                        borderRadius: 6,
-                    }
-                ]
+                datasets: ANOS.map(a => ({
+                    label: String(a),
+                    data: velocidadeMensal(String(a)),
+                    backgroundColor: a === ultimo.ano ? 'rgba(0, 212, 255, 0.9)' : corAnoVG(a) + 'b3',
+                    borderRadius: 6,
+                }))
             },
             options: {
                 responsive: true,
@@ -2749,13 +2748,13 @@
             
             // Calcular min/max para escala
             let allValues = [];
-            ['2024','2025','2026'].forEach(ano => {
+            ANOS.map(String).forEach(ano => {
                 mediaMensal(ano).forEach(v => { if (v !== null) allValues.push(v); });
             });
             const minV = Math.min(...allValues);
             const maxV = Math.max(...allValues);
             
-            ['2024','2025','2026'].forEach(ano => {
+            ANOS.map(String).forEach(ano => {
                 container.appendChild(criarCell(ano, 'heatmap-label'));
                 const valores = mediaMensal(ano);
                 valores.forEach(v => {
@@ -2837,7 +2836,7 @@
             
             // Coletar todos valores do mês dos 3 anos para escala de cores
             const allMes = [];
-            ['2024','2025','2026'].forEach(ano => {
+            ANOS.map(String).forEach(ano => {
                 const k = `${ano}-${mesNum}`;
                 if (dados[k]) dados[k].forEach(v => allMes.push(v));
             });
@@ -2851,7 +2850,7 @@
             const maxV = Math.max(...allMes);
             const range = maxV - minV || 1;
             
-            const anos = ['2024','2025','2026'];
+            const anos = ANOS.map(String);
             
             // Uma linha por ano
             anos.forEach(ano => {
@@ -2924,7 +2923,7 @@
                 tbody.appendChild(tr);
             }
         }
-        atualizarTabela('2026');
+        atualizarTabela(String(ultimo.ano));
         
         document.getElementById('year-select').addEventListener('change', e => atualizarTabela(e.target.value));
         
